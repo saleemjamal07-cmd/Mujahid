@@ -1,0 +1,256 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npx cap add android
+      - name: Native code (SOS service)
+        run: |
+          D=android/app/src/main/java/com/hasin/app
+          R=android/app/src/main/res
+          mkdir -p $D $R/xml $R/values
+          cat > $D/MainActivity.java <<'JAVA'
+          package com.hasin.app;
+
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.view.KeyEvent;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private int count = 0;
+              private long first = 0;
+              private boolean pending = false;
+
+              public class Native {
+                  @JavascriptInterface
+                  public boolean consumeSos() {
+                      boolean p = pending;
+                      pending = false;
+                      return p;
+                  }
+
+                  @JavascriptInterface
+                  public boolean isEnabled() {
+                      try {
+                          String s = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                          return s != null && s.contains(getPackageName() + "/");
+                      } catch (Exception e) {
+                          return false;
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void openAccessibility() {
+                      runOnUiThread(new Runnable() {
+                          public void run() {
+                              try {
+                                  startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                              } catch (Exception e) {
+                              }
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void openAppInfo() {
+                      runOnUiThread(new Runnable() {
+                          public void run() {
+                              try {
+                                  startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                              } catch (Exception e) {
+                              }
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  Intent in = getIntent();
+                  pending = in != null && in.getBooleanExtra("sos", false);
+                  getBridge().getWebView().addJavascriptInterface(new Native(), "HasinNative");
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  if (intent != null && intent.getBooleanExtra("sos", false)) {
+                      pending = true;
+                      try {
+                          getBridge().getWebView().evaluateJavascript("window.hasinSOS && window.hasinSOS()", null);
+                      } catch (Exception e) {
+                      }
+                  }
+              }
+
+              @Override
+              public boolean dispatchKeyEvent(KeyEvent event) {
+                  int code = event.getKeyCode();
+                  if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                          && (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+                      long now = System.currentTimeMillis();
+                      if (count == 0 || now - first > 2000) {
+                          first = now;
+                          count = 1;
+                      } else {
+                          count++;
+                      }
+                      if (count >= 3) {
+                          count = 0;
+                          try {
+                              getBridge().getWebView().evaluateJavascript("window.hasinSOS && window.hasinSOS()", null);
+                          } catch (Exception e) {
+                          }
+                      }
+                  }
+                  return super.dispatchKeyEvent(event);
+              }
+          }
+          JAVA
+          cat > $D/SosService.java <<'JAVA'
+          package com.hasin.app;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.Intent;
+          import android.view.KeyEvent;
+          import android.view.accessibility.AccessibilityEvent;
+
+          public class SosService extends AccessibilityService {
+              private int count = 0;
+              private long first = 0;
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {
+              }
+
+              @Override
+              public void onInterrupt() {
+              }
+
+              @Override
+              protected boolean onKeyEvent(KeyEvent event) {
+                  int code = event.getKeyCode();
+                  if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                          && (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+                      long now = System.currentTimeMillis();
+                      if (count == 0 || now - first > 2000) {
+                          first = now;
+                          count = 1;
+                      } else {
+                          count++;
+                      }
+                      if (count >= 3) {
+                          count = 0;
+                          Intent i = new Intent(this, MainActivity.class);
+                          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                          i.putExtra("sos", true);
+                          startActivity(i);
+                      }
+                  }
+                  return false;
+              }
+          }
+          JAVA
+          cat > $R/xml/sos_service.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:description="@string/sos_desc"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagRequestFilterKeyEvents"
+              android:canRequestFilterKeyEvents="true"
+              android:notificationTimeout="100" />
+          XML
+          cat > $R/values/sos_strings.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="sos_desc">اضغط زر الصوت 3 مرات لفتح شاشة الطوارئ SOS في تطبيق مجاهد. هذه الخدمة لا تقرأ أي محتوى من شاشتك.</string>
+          </resources>
+          XML
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          svc = '<service android:name=".SosService" android:exported="true" android:label="@string/app_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/sos_service"/></service>'
+          assert '</application>' in s
+          s = s.replace('</application>', svc + '</application>')
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+      - name: App icon and splash
+        run: |
+          pip install pillow
+          cat > icon.py <<'PY'
+          from PIL import Image, ImageDraw
+          import math, os, sys
+          GOLD=(245,158,11,255); DK=(13,13,13,255); IN=(24,24,28,255); LT=(240,240,240,255)
+          def bez(a,b,c,n=24):
+              return [((1-t)**2*a[0]+2*(1-t)*t*b[0]+t*t*c[0],(1-t)**2*a[1]+2*(1-t)*t*b[1]+t*t*c[1]) for t in [i/n for i in range(n+1)]]
+          def shield(k):
+              p=[(0.22,0.20),(0.5,0.13),(0.78,0.20)]+bez((0.78,0.20),(0.80,0.62),(0.5,0.88))[1:]+bez((0.5,0.88),(0.20,0.62),(0.22,0.20))[1:]
+              return [(0.5+(x-0.5)*k,0.5+(y-0.5)*k) for x,y in p]
+          def icon(px,content,bg):
+              S=px*4
+              im=Image.new('RGBA',(S,S),(0,0,0,0)); d=ImageDraw.Draw(im)
+              if bg=='sq': d.rounded_rectangle((0,0,S-1,S-1),radius=int(S*0.22),fill=DK)
+              elif bg=='circle': d.ellipse((0,0,S-1,S-1),fill=DK)
+              P=lambda x,y:(S*(0.5+(x-0.5)*content),S*(0.5+(y-0.5)*content))
+              d.polygon([P(*q) for q in shield(1)],fill=GOLD)
+              d.polygon([P(*q) for q in shield(0.86)],fill=IN)
+              for tip,end in (((0.35,0.27),(0.63,0.69)),((0.65,0.27),(0.37,0.69))):
+                  dx,dy=end[0]-tip[0],end[1]-tip[1]; L=math.hypot(dx,dy); ux,uy=dx/L,dy/L; nx,ny=-uy,ux
+                  at=lambda f:(tip[0]+dx*f,tip[1]+dy*f)
+                  t1=at(0.12); bs=at(0.70); w=0.016
+                  d.polygon([P(*tip),P(t1[0]+nx*w,t1[1]+ny*w),P(bs[0]+nx*w,bs[1]+ny*w),P(bs[0]-nx*w,bs[1]-ny*w),P(t1[0]-nx*w,t1[1]-ny*w)],fill=LT)
+                  g=0.07; d.line([P(bs[0]+nx*g,bs[1]+ny*g),P(bs[0]-nx*g,bs[1]-ny*g)],fill=GOLD,width=max(2,int(S*0.03*content)))
+                  h=at(0.93); d.line([P(*bs),P(*h)],fill=GOLD,width=max(2,int(S*0.022*content)))
+                  c=P(*at(0.96)); rr=S*0.022*content
+                  d.ellipse((c[0]-rr,c[1]-rr,c[0]+rr,c[1]+rr),fill=GOLD)
+              return im.resize((px,px),Image.LANCZOS)
+          if __name__=='__main__':
+              res=sys.argv[1]
+              for dn,(s,f) in {'mdpi':(48,108),'hdpi':(72,162),'xhdpi':(96,216),'xxhdpi':(144,324),'xxxhdpi':(192,432)}.items():
+                  d=os.path.join(res,'mipmap-'+dn); os.makedirs(d,exist_ok=True)
+                  icon(s,0.9,'sq').save(os.path.join(d,'ic_launcher.png'))
+                  icon(s,0.9,'circle').save(os.path.join(d,'ic_launcher_round.png'))
+                  icon(f,0.56,None).save(os.path.join(d,'ic_launcher_foreground.png'))
+              os.makedirs(os.path.join(res,'values'),exist_ok=True)
+              open(os.path.join(res,'values','ic_launcher_background.xml'),'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#0D0D0D</color></resources>\n')
+              a=os.path.join(res,'mipmap-anydpi-v26'); os.makedirs(a,exist_ok=True)
+              x='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>\n'
+              open(os.path.join(a,'ic_launcher.xml'),'w').write(x); open(os.path.join(a,'ic_launcher_round.xml'),'w').write(x)
+          PY
+          python3 icon.py android/app/src/main/res
+          sed -i 's#@drawable/splash#@color/ic_launcher_background#g' android/app/src/main/res/values/styles.xml || true
+      - name: Signing key from secret
+        env:
+          KS: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; fi
+      - run: npx cap sync android
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk mujahid.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: مجاهد - أحدث إصدار
+          body: حمّل ملف mujahid.apk وثبّته على هاتفك (فعّل التثبيت من مصادر غير معروفة).
+          files: mujahid.apk
+          make_latest: true

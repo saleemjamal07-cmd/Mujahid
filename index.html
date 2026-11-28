@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مجاهد</title>
+<style>
+:root{--bg:#0d0d0d;--cd:#1a1a1a;--bd:#2a2a2a;--tx:#f2f2f2;--mu:#8b8b8b;--ac:#f59e0b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+:root[data-t=light]{--bg:#f5f5f3;--cd:#fff;--bd:#e3e3e0;--tx:#161616;--mu:#777;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+#app{max-width:520px;margin:0 auto;padding:12px 16px 150px}
+.hd{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-weight:700;margin-bottom:14px}
+.hd button{background:none;border:0;color:var(--tx);font-size:22px;padding:6px}
+button{font:inherit;color:var(--tx);cursor:pointer}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.hl{background:#f59e0b1f;border-color:var(--ac);text-align:center}
+.big{font-size:44px;font-weight:800;color:var(--ac)}
+.mu{color:var(--mu);font-size:13px}
+.row{display:flex;align-items:center;gap:12px;width:100%;background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:10px;text-align:right}
+.row i{width:38px;height:38px;border-radius:50%;background:#f59e0b22;display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--ac)}
+.row div{flex:1}.row b{display:block}
+.st{display:flex;gap:10px;margin:12px 0}
+.st div{flex:1;background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:10px;text-align:center}
+.st b{display:block;font-size:22px}
+.opts{display:flex;gap:8px;margin:8px 0 14px}
+.opts button,.ch{flex:1;background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 6px}
+.opts button.on,.ch.on{background:var(--ac);border-color:var(--ac);color:#111;font-weight:700}
+.ch{flex:none;padding:8px 12px;font-size:13px;white-space:nowrap}
+.scroll{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+input[type=number],textarea{width:100%;background:var(--cd);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:12px;font:inherit;margin-bottom:10px}
+textarea{min-height:90px}
+select{width:100%;background:var(--cd);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:12px;font:inherit;margin-bottom:10px}
+label{display:block;font-size:14px;margin:8px 0 4px;font-weight:600}
+.pr{width:100%;background:var(--ac);border:0;color:#111;font-weight:700;border-radius:14px;padding:14px}
+.seg{display:flex;background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;background:none;border:0;border-radius:10px;padding:10px;font-size:14px}
+.seg button.on{background:var(--ac);color:#111;font-weight:700}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+#tabs button{flex:1;background:none;border:0;font-size:11px;padding:8px 0;color:var(--mu)}
+#tabs button.on{color:var(--ac)}#tabs span{display:block;font-size:20px}
+#sosb{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:#dc2638;border:0;color:#fff;font-size:11px;font-weight:700;z-index:6;box-shadow:0 4px 14px #0008}
+#sos{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 16px;overflow:auto}
+#sos.on{display:block}
+.dot{display:inline-block;width:22px;height:22px;border:2px solid var(--bd);border-radius:50%;vertical-align:middle}
+.dot.on{background:var(--ac);border-color:var(--ac)}
+.q{border:1px solid var(--ac);border-radius:14px;padding:16px;margin-bottom:10px;text-align:center;font-size:18px;background:var(--cd)}
+.n{display:flex;gap:10px;align-items:flex-start;background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
+.n b{background:#f59e0b33;color:var(--ac);border-radius:50%;min-width:26px;height:26px;text-align:center;line-height:26px}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.sw i{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}.sw i.on{border-color:#fff;outline:2px solid var(--ac)}
+.tg{width:46px;height:26px;border-radius:13px;background:#14b8a6;position:relative;border:0}
+.tg::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff}.tg.off{background:#555}.tg.off::after{right:23px}
+.ach{display:flex;gap:12px;align-items:center;background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px;opacity:.45}
+.ach.on{opacity:1;border-color:var(--ac)}.ach i{font-style:normal;font-size:24px}
+</style></head><body>
+<div id="app"></div>
+<button id="sosb" onclick="openSos()">⚠<br>SOS</button>
+<div id="tabs"></div>
+<div id="sos"></div>
+<script>
+const $=id=>document.getElementById(id);
+let S={color:'#f59e0b',shape:0,theme:'mixed',dark:1,lang:'ar',days:{},brain:{},chal:{d:'',x:[]},doc:{},notes:[],tab:'doc'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('hasin2')||'{}'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('hasin2',JSON.stringify(S))}catch(e){}};
+const fd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>fd(new Date());
+const prev=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()-1);return fd(d)};
+let V='home',ev=null,evd=today(),msgT='',per=30,cs='pts',sosT='breath',tm=null,br={deep:0,soc:0,scr:0,sh:0,note:''};
+const COLORS=['#f59e0b','#ef4444','#3b82f6','#facc15','#22c55e','#a855f7','#ec4899','#4f46e5','#ffffff','#9ca3af'];
+const SHN=['⚡','🔥','💡','🌱','%'];
+const SH=[
+'<rect x="28" y="22" width="64" height="112" rx="10"/><rect x="48" y="12" width="24" height="12" rx="3"/>',
+'<path d="M60 8 C66 36 96 52 96 86 C96 112 80 130 60 130 C40 130 24 112 24 86 C24 66 38 56 42 40 C50 52 52 30 60 8 Z"/>',
+'<path d="M60 10 C28 10 16 40 30 64 C38 76 44 82 44 96 H76 C76 82 82 76 90 64 C104 40 92 10 60 10 Z"/><rect x="44" y="102" width="32" height="10" rx="3"/><rect x="48" y="116" width="24" height="10" rx="4"/>',
+'<rect x="56" y="58" width="8" height="74" rx="4"/><path d="M60 74 C30 74 14 56 14 32 C42 32 60 48 60 74 Z"/><path d="M60 64 C60 38 80 18 108 18 C108 44 90 64 60 64 Z"/><path d="M22 134 C34 118 86 118 98 134 Z"/>',
+'<text x="60" y="95" font-size="52" font-weight="900" text-anchor="middle" font-family="Arial">100%</text>'];
+function fig(p){const c=S.color,y=140-1.4*p;
+return `<svg width="190" height="240" viewBox="0 0 120 140"><defs><clipPath id="cp">${SH[S.shape]}</clipPath></defs><g fill="#1c1c1c" stroke="#333" stroke-width="2">${SH[S.shape]}</g><rect x="0" y="${y}" width="120" height="140" fill="${c}" clip-path="url(#cp)" style="transition:all .6s"/><g fill="none" stroke="${c}" stroke-width="1.5" opacity=".8">${SH[S.shape]}</g>${S.shape<4?`<text x="60" y="82" font-size="${S.shape==0?22:20}" font-weight="800" text-anchor="middle" fill="#fff" stroke="#000" stroke-width=".6" font-family="Arial">${Math.round(p)}%</text>`:''}</svg>`}
+const CFG=[0,{n:10,avg:70,min:0,w:20,b:0,r:99},{n:30,avg:80,min:60,w:50,b:20,r:3},{n:20,avg:85,min:70,w:30,b:70,r:1}];
+const total=()=>Object.values(S.days).reduce((a,x)=>a+x.score+(x.bonus||0),0);
+const nxt=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+1);return fd(d)};
+function dl(){const ks=Object.keys(S.days).sort();if(!ks.length)return[];const e=S.days[today()]?today():prev(today());const o=[];let d=ks[0],i=0;while(d<=e&&i++<2000){o.push([d,S.days[d]||{score:0,rel:false,missing:true}]);d=nxt(d)}return o}
+const missing=()=>dl().filter(x=>x[1].missing).map(x=>x[0]);
+function pick(k){evd=k;const t=S.days[k];ev=t?{rel:t.rel?1:0,a:t.a.slice()}:{rel:null,a:[0,0,0,0]};render()}
+function missStrip(){const m=missing();if(!m.length)return'';return `<label style="margin-top:18px">أيام غير مسجلة</label><div class="mu" style="margin-bottom:6px">تُحسب بصفر نقاط حتى تسجّلها — اضغط على اليوم لتقييمه</div><div class="scroll">${m.map(d=>`<button class="ch ${evd==d?'on':''}" onclick="pick('${d}');scrollTo(0,0)">${d}</button>`).join('')}</div>`}
+function calc(){let st=1,w=[],sd=[];
+ for(const [d,x] of dl()){if(st>3)break;const c=CFG[st];
+  if(st>1)sd.push(x);
+  if(x.rel){w.push(x);if(st>1&&w.filter(y=>y.rel).length>=c.r){st--;w=[];sd=[];continue}}
+  else if(x.score<c.min)w=[];
+  else w.push(x);
+  if(w.length>c.n)w.shift();
+  if(w.length==c.n&&w.reduce((a,b)=>a+b.score,0)/c.n>=c.avg){st++;w=[];sd=[];continue}
+  if(st>1&&sd.length%7==0){const a=sd.slice(-7).reduce((p,q)=>p+q.score,0)/7;if(a<CFG[st-1].avg){st--;w=[];sd=[]}}}
+ let warn=null;
+ if(st>1&&st<4&&sd.length%7>=5){const k=sd.length%7,a=sd.slice(-k).reduce((p,q)=>p+q.score,0)/k;if(a<CFG[st-1].avg)warn={a:Math.round(a),need:CFG[st-1].avg,left:7-k}}
+ const prog=st>3?100:w.length/CFG[st].n*100;
+ return{st,prog,warn,pct:st>3?100:Math.round(CFG[st].b+prog*CFG[st].w/100)}}
+function streak(){let k=today(),n=0;if(!S.days[k])k=prev(k);while(S.days[k]&&!S.days[k].rel){n++;k=prev(k)}return n}
+const avg7=()=>{const k=dl().slice(-7);return k.length?Math.round(k.reduce((a,x)=>a+x[1].score,0)/k.length):0};
+const ttl=s=>s>=80?'انتصار ساحق':s>=50?'معركة ناجحة':s>=30?'معركة متوسطة':'يوم صعب';
+const hd=(t,l,r)=>`<div class="hd"><button onclick="${r?r[1]:''}">${r?r[0]:''}</button><span>${t}</span><button onclick="${l[1]}">${l[0]}</button></div>`;
+const back=['‹',"go('home')"];
+function go(v){V=v;if(v=='eval'){msgT='';pick(today())}render();window.scrollTo(0,0)}
+function render(){
+ document.documentElement.dataset.t=S.dark?'dark':'light';document.documentElement.style.setProperty('--ac',S.color);
+ const tabs=[['home','🏠','الرئيسية'],['eval','🛡','التقييم اليومي'],['journal','📖','المفكرة'],['chart','📊','الرسم البياني'],['ach','🏆','الإنجازات']];
+ $('tabs').innerHTML=tabs.map(t=>`<button class="${V==t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
+ $('tabs').style.display=['brain','chal','set'].includes(V)?'none':'flex';$('sosb').style.display=V=='set'?'none':'block';
+ $('app').innerHTML=({home,eval:evalV,journal,chart,ach,brain,chal,set})[V]();
+ if(V=='brain')foc()}
+function home(){const c=calc(),k=Object.keys(S.days).sort(),l=k.length?S.days[k[k.length-1]].score:0,bk=Object.keys(S.brain).sort(),f=bk.length?S.brain[bk[bk.length-1]].f:'-';
+ return hd('مجاهد',['☰',"go('set')"],['⚡',"go('chal')"])+`<div style="text-align:center">${fig(c.pct)}<h2 style="margin:6px 0 4px">${ttl(l)}</h2><div class="mu">كل يوم معركة .. وكل نقطة انتصار</div><div class="mu" style="margin-top:6px;color:var(--ac)">${c.st>3?"اكتملت المراحل الثلاث 🎉":Math.round(c.prog)+"% من المرحلة "+["","الأولى","الثانية","الثالثة"][c.st]}</div>${c.warn?`<div class="cd" style="border-color:#ef4444;color:#ef4444;margin-top:10px;font-size:14px">⚠️ إنذار: متوسط نقاط هذا الأسبوع ${c.warn.a} وهو أقل من ${c.warn.need} (شرط المرحلة السابقة). تبقّى ${c.warn.left} من الأيام قبل نهاية الأسبوع، وإلا ستعود إلى المرحلة السابقة.</div>`:""}</div>
+ <div class="st"><div><span style="color:var(--ac)">💡</span><b>${f}</b><span class="mu">تركيز</span></div><div><span style="color:var(--ac)">↗</span><b>${avg7()}</b><span class="mu">متوسط 7 أيام</span></div><div><span style="color:var(--ac)">🔥</span><b>${streak()}</b><span class="mu">سلسلة</span></div></div>
+ <button class="row" onclick="go('eval')"><i>🛡</i><div><b>التقييم اليومي</b><span class="mu">سجل معركتك اليوم</span></div>‹</button>
+ <button class="row" onclick="go('brain')"><i>▣</i><div><b>التعفن الدماغي</b><span class="mu">سجل صحة دماغك</span></div>‹</button>
+ <button class="row" onclick="go('chal')"><i>⚡</i><div><b>التحديات</b><span class="mu">تحديات يومية</span></div>‹</button>`}
+const QS=[['المعركة 1: الرغبة الجسدية',[['استسلمت فوراً',0],['استسلمت خلال 5 دقائق',10],['أجلت 10 دقائق ثم استسلمت',20],['صمدت حتى خفت الموجة (15-30 دقيقة)',30]]],
+['المعركة 2: كسر التبريرات',[['صدقت التبرير وفعلتها',0],['لاحظته ولم أحاربه',10],['حاربته لكن غلبني',20],['كسرته وغيرت تفكيري بالكامل',30]]],
+['المعركة 3: الفعل البديل',[['لم أفعل شيئاً سوى القلق',0],['غيرت مكاني لكن عدت',10],['نشاط خفيف كالمشي',20],['نشاط مغاير تماماً وشعرت بالإنجاز',30]]],
+['المعركة 4: التعاطف مع الذات',[['جلدت ذاتي بقسوة',0],['تقبلت دون تحليل السبب',5],['تقبلت وحللت السبب ونهضت',10]]]];
+const dayPts=()=>{const R=ev.rel==1,s=ev.a.slice(0,R?4:3).reduce((x,y)=>x+y,0);return R?Math.max(0,s-25):s+(ev.rel===0?10:0)};
+function evalV(){const R=ev.rel==1;return hd(evd==today()?'التقييم اليومي':'تقييم يوم '+evd,['',''])+`<label>هل انتكست اليوم؟</label><div class="opts"><button class="${R?'on':''}" onclick="ev.rel=1;render()">نعم</button><button class="${ev.rel===0?'on':''}" onclick="ev.rel=0;render()">لا</button></div>`+
+ QS.slice(0,R?4:3).map((q,i)=>`<label>${q[0]}</label><select onchange="ev.a[${i}]=+this.value;render()">${q[1].map(o=>`<option value="${o[1]}" ${ev.a[i]==o[1]?'selected':''}>${o[0]} (${o[1]})</option>`).join('')}</select>`).join('')+
+ `<div class="cd hl"><div class="mu">مجموع اليوم</div><div class="big">${dayPts()}</div><div class="mu">${R?'شاملة خصم الانتكاسة (−25)':ev.rel===0?'✅ يوم انتصار (+10)':ttl(dayPts())}</div></div><button class="pr" onclick="saveDay()">حفظ التقييم</button><div class="mu" style="text-align:center;margin-top:8px">${msgT}</div>`+missStrip()}
+function saveDay(){if(ev.rel===null){msgT='اختر أولاً: هل انتكست اليوم؟';render();return}
+ const sc=dayPts(),k=evd,rel=ev.rel==1;let b=0,m=0;
+ S.days[k]={score:sc,rel,a:ev.a.slice(),bonus:0};
+ if(!rel&&sc>80){let n=0,d=k;while(S.days[d]&&S.days[d].score>80&&!S.days[d].rel){n++;d=prev(d)}m=((n-1)%7)+1;b=m==3?5:m==5?10:m==7?15:0;if(m==7)S.gold7=true}
+ S.days[k].bonus=b;sv();msgT='تم الحفظ'+(k!=today()?' ليوم '+k:'')+': '+sc+' نقطة'+(b?' + مكافأة '+b:'')+(m==7?' 🏅 وسام السلسلة الذهبية':'')+(rel?'':' — ✅ يوم انتصار');if(evd!=today())pick(today());else render()}
+function foc(){const f=Math.max(0,Math.min(100,Math.round(60+br.deep*10-br.soc*8-br.scr*3-br.sh*1.5)));br.f=f;$('foc').textContent=f;const k=Object.keys(S.brain).sort().slice(-7);$('fa').textContent=k.length?Math.round(k.reduce((a,d)=>a+S.brain[d].f,0)/k.length):0}
+function brain(){return hd('التعفن الدماغي',back)+`<div class="cd hl"><div class="mu">مستوى التركيز</div><div class="big" id="foc">60</div><div class="mu">متوسط 7 أيام: <b id="fa">0</b></div></div>`+
+ [['deep','العمل العميق (ساعات)'],['soc','سوشيال ميديا (ساعات)'],['scr','وقت الشاشة (ساعات)'],['sh','فيديوهات قصيرة (عدد)']].map(x=>`<label>${x[1]}</label><input type="number" min="0" value="${br[x[0]]}" oninput="br.${x[0]}=+this.value||0;foc()">`).join('')+
+ `<textarea placeholder="أضف ملاحظة" oninput="br.note=this.value">${br.note}</textarea><button class="pr" onclick="S.brain[today()]=Object.assign({},br);sv();render()">💾 حفظ السجل</button><label style="margin-top:16px;color:var(--mu)">اخر السجلات</label>`+
+ (Object.keys(S.brain).length?Object.keys(S.brain).sort().reverse().slice(0,7).map(d=>`<div class="cd"><span class="mu">${d}</span> — تركيز <b style="color:var(--ac)">${S.brain[d].f}</b> ${S.brain[d].note||''}</div>`).join(''):'<div class="mu" style="text-align:center">لا توجد بيانات بعد</div>')}
+const CH=[['🧊','دش بارد 30 ثانية'],['🚶','مشي 30 دقيقة'],['💪','20 تمرين ضغط'],['📖','اقرأ 10 صفحات'],['🌙','صفحة من القرآن'],['✍','اكتب 3 سطور'],['🍃','5 دقائق تأمل'],['📵','لا فيديوهات قصيرة'],['☀','لا سوشيال صباحاً'],['⚡','60د عمل عميق']];
+function chal(){if(S.chal.d!=today())S.chal={d:today(),x:[]};const gen=S.theme=='general';
+ const it=i=>(gen&&i==4)?'':`<button class="row" onclick="tgC(${i})"><i>${CH[i][0]}</i><div>${CH[i][1]}</div><span class="dot ${S.chal.x.includes(i)?'on':''}"></span></button>`;
+ return chHd()+`<div class="cd hl"><div class="big">${S.chal.x.length}/10</div><div class="mu">اليوم</div></div><label class="mu">تطوير الذات</label>`+[0,1,2,3,4,5,6].map(it).join('')+`<label class="mu">مكافحة التعفن الدماغي</label>`+[7,8,9].map(it).join('')}
+function tgC(i){const x=S.chal.x,j=x.indexOf(i);j<0?x.push(i):x.splice(j,1);(S.chalH=S.chalH||{})[today()]=x.length;sv();render()}
+function devPct(){const mx=S.theme=='general'?9:10;let t=0,d=today();for(let i=0;i<7;i++){t+=(d==today()&&S.chal.d==d)?S.chal.x.length:((S.chalH||{})[d]||0);d=prev(d)}return Math.min(100,Math.round(t/(mx*7)*100))}
+function chHd(){return `<div class="hd" style="grid-template-columns:78px 1fr 78px"><div title="تطوير الذات آخر 7 أيام" style="display:flex;align-items:center;gap:4px;color:#e6b422;font-weight:800;font-size:14px;white-space:nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e6b422" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>${devPct()}%</div><span>التحديات</span><button onclick="go('home')" style="text-align:left">‹</button></div>`}
+const DOC=['السبب الذي دفعني للتعافي','إيجابيات التعافي','سلبيات العادة','المخاوف من الانتكاسة','الرد على المخاوف','رسالة لنفسي في المستقبل'];
+function journal(){return hd('المفكرة',['','']) +`<div class="seg"><button class="${S.tab=='note'?'on':''}" onclick="S.tab='note';render()">المفكرة</button><button class="${S.tab=='doc'?'on':''}" onclick="S.tab='doc';render()">الالتزام</button></div>`+
+ (S.tab=='doc'?DOC.map((t,i)=>`<label>${t}</label><textarea placeholder="اكتب هنا..." oninput="S.doc[${i}]=this.value;sv()">${(S.doc[i]||'').replace(/</g,'&lt;')}</textarea>`).join(''):
+ `<textarea id="nt" placeholder="اكتب ملاحظاتك وأفكارك..."></textarea><button class="pr" onclick="addN()">حفظ</button>`+S.notes.map((n,i)=>`<div class="cd"><span class="mu">${n.d}</span> <button style="float:left;background:none;border:0" onclick="S.notes.splice(${i},1);sv();render()">✕</button><div style="white-space:pre-wrap;margin-top:6px">${n.t.replace(/</g,'&lt;')}</div></div>`).join(''))}
+function addN(){const v=$('nt').value.trim();if(v){S.notes.unshift({d:today(),t:v});sv();render()}}
+const PER=[[7,'آخر 7 أيام'],[20,'آخر 20 يوم'],[30,'آخر 30 يوم'],[60,'آخر 60 يوم'],[90,'آخر 90 يوم'],[180,'آخر 6 أشهر'],[365,'آخر سنة'],[0,'كاملة']];
+function chart(){const src=cs=='pts'?S.days:S.brain,key=cs=='pts'?'score':'f';let k=Object.keys(src).sort();if(per)k=k.slice(-per);
+ const W=320,H=200,m=20,v=k.map(d=>src[d][key]);let pts;
+ if(v.length<2){const y=H-m-(v[0]||0)/100*(H-2*m);pts=[[m,y],[W-m,y]]}else pts=v.map((x,i)=>[m+i*(W-2*m)/(v.length-1),H-m-x/100*(H-2*m)]);
+ let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const a=pts[i-1]||pts[i],b=pts[i],c=pts[i+1],e=pts[i+2]||c;d+=` C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`}
+ return hd('الرسم البياني',['',''])+`<div class="seg"><button class="${cs=='brain'?'on':''}" onclick="cs='brain';render()">التعفن الدماغي</button><button class="${cs=='pts'?'on':''}" onclick="cs='pts';render()">النقاط</button></div><div class="scroll">${PER.map(p=>`<button class="ch ${per==p[0]?'on':''}" onclick="per=${p[0]};render()">${p[1]}</button>`).join('')}</div>
+ <div class="cd" style="height:300px;display:flex;flex-direction:column;justify-content:flex-end"><svg viewBox="0 0 ${W} ${H}" width="100%" dir="ltr"><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="3"/></svg><div class="mu" style="text-align:center">القيمة الأخيرة: <b style="color:var(--ac)">${v.length?v[v.length-1]:0}</b></div></div>`}
+const AC=[['🌱','يوم الأول',1],['🛡','محارب 3 أيام',3],['🥉','الحارس البرونزي',7],['🥈','الحارس الفضي',14],['🥇','الحارس الذهبي',30],['🏅','سيد المقاومة',60],['⭐','المحرر الأعظم',90]];
+function ach(){const s=streak();return hd('الإنجازات',['',''])+`<div class="cd hl"><div class="big">🔥 ${s}</div><div class="mu">يوم متتالي بدون انتكاسة</div><div class="mu" style="margin-top:6px">إجمالي النقاط: <b style="color:var(--ac)">${total()}</b> ${S.gold7?" · 🏅 وسام السلسلة الذهبية":""}</div></div>`+AC.map(a=>`<div class="ach ${s>=a[2]?'on':''}"><i>${s>=a[2]?a[0]:'🔒'}</i><div>${a[1]}<div class="mu">${a[2]} يوم</div></div></div>`).join('')}
+function set(){return hd('الإعدادات',['✕',"go('home')"])+`<label>الحساب</label><button class="pr" onclick="alert('تسجيل الدخول يحتاج خادماً ويُضاف عند التحويل إلى APK')">تسجيل الدخول ⇥</button><div class="mu" style="text-align:center;margin:6px 0">وضع الضيف — بياناتك محلية فقط</div>
+ <label>اللغة</label><div class="scroll"><button class="ch on">العربية</button><button class="ch" onclick="alert('الترجمة الإنجليزية قيد الإضافة')">English</button></div>
+ <div class="cd" style="display:flex;justify-content:space-between;align-items:center">الوضع الداكن<button class="tg ${S.dark?'':'off'}" onclick="S.dark=!S.dark;sv();render()"></button></div>
+ <label>الطابع</label><div class="opts">${[['islamic','إسلامي'],['general','عام'],['mixed','مختلط']].map(t=>`<button class="${S.theme==t[0]?'on':''}" onclick="S.theme='${t[0]}';sv();render()">${t[1]}</button>`).join('')}</div>
+ <label>شكل البطارية</label><div class="opts">${SHN.map((n,i)=>`<button class="${S.shape==i?'on':''}" onclick="S.shape=${i};sv();render()">${n}</button>`).join('')}</div>
+ <label>لون البطارية</label><div class="sw">${COLORS.map(c=>`<i style="background:${c}" class="${S.color==c?'on':''}" onclick="S.color='${c}';sv();render()"></i>`).join('')}</div>
+ <label>اختصار الطوارئ SOS</label><div class="mu" style="margin-bottom:8px">اضغط زر الصوت 3 مرات متتالية لفتح SOS فوراً، حتى لو كان التطبيق مغلقاً.</div>
+ <div class="cd" style="text-align:center">${accSt()}</div>
+ <button class="pr" onclick="nat('openAccessibility')">تفعيل الاختصار (إمكانية الوصول)</button>
+ <div class="mu" style="margin:8px 0">1) اضغط الزر أعلاه ثم اختر «مجاهد» من التطبيقات المثبّتة وفعّل المفتاح.<br>2) إذا كان الخيار رمادياً (أندرويد 13+): اضغط الزر أدناه ← ⋮ ← «السماح بالإعدادات المقيّدة» ثم ارجع.</div>
+ <button class="row" style="justify-content:center" onclick="nat('openAppInfo')">فتح معلومات التطبيق</button>
+ <label>النسخ الاحتياطي</label><textarea id="bk" placeholder="هنا يظهر نص بياناتك للنسخ، أو الصق نصاً سبق حفظه ثم اضغط استيراد"></textarea><div class="opts" style="margin-top:0"><button onclick="expData()">📋 نسخ بياناتي</button><button onclick="impData()">⤵ استيراد</button></div>
+ <label>إعادة تعيين</label><button class="row" style="color:#ef4444;justify-content:center" onclick="if(confirm('حذف كل البيانات؟')){try{localStorage.removeItem('hasin2')}catch(e){}location.reload()}">🗑 حذف كل البيانات والبدء من جديد</button>`}
+function nat(f){try{window.HasinNative[f]()}catch(e){alert('هذه الميزة متاحة في تطبيق الأندرويد فقط')}}
+function accSt(){try{return window.HasinNative.isEnabled()?'✅ الاختصار مفعّل':'⚠️ الاختصار غير مفعّل'}catch(e){return'متاح في تطبيق الأندرويد'}}
+function expData(){const t=JSON.stringify(S);$('bk').value=t;$('bk').select();try{navigator.clipboard.writeText(t).then(()=>alert('تم نسخ بياناتك. الصقها في ملاحظاتك أو أرسلها لنفسك.'),()=>alert('حدّد النص في الأعلى وانسخه يدوياً'))}catch(e){alert('حدّد النص في الأعلى وانسخه يدوياً')}}
+function impData(){try{const o=JSON.parse($('bk').value);if(!o||!o.days)throw 0;if(confirm('سيتم استبدال بياناتك الحالية بالنسخة الملصقة. متابعة؟')){S=Object.assign({},S,o);sv();location.reload()}}catch(e){alert('النص غير صالح')}}
+/* SOS */
+const TIPS=['غادر مكانك فوراً. اخرج من الغرفة.','خذ 10 أنفاس عميقة وببطء.','اشرب كوب ماء بارد ببطء.','اتصل بصديق أو اكتب في المفكرة الآن.','الموجة تأتي وتذهب خلال 15 دقيقة. انتظرها بإيمان.','تذكر سبب بدايتك للتعافي. افتح وثيقة الالتزام.','20 تمرين ضغط الآن. اجعل جسدك ينتصر.'];
+const QU=['الألم مؤقت .. والفخر يدوم.','لا تخسر معركة اليوم بسبب رغبة 5 دقائق.','الذي يصبر دقيقة واحدة، يربح حياة كاملة.','الانضباط = الحرية.','كل مرة تقاوم، يضعف العدو الذي بداخلك.'];
+const DH=['لا حول ولا قوة إلا بالله','سبحان الله وبحمده','أستغفر الله العظيم وأتوب إليه','حسبي الله ونعم الوكيل','اللهم إني أعوذ بك من الفتن ما ظهر منها وما بطن','لا إله إلا الله','يا حي يا قيوم برحمتك أستغيث'];
+function openSos(){$('sos').classList.add('on');sosR()}
+function closeSos(){$('sos').classList.remove('on');clearInterval(tm)}
+function sosR(){clearInterval(tm);const gen=S.theme=='general',T=[['tips','نصائح'],['quotes','اقتباسات']].concat(gen?[]:[['dhikr','الذكر']]).concat([['breath','تنفس']]);if(gen&&sosT=='dhikr')sosT='breath';
+ let b='';if(sosT=='breath')b=`<div style="display:flex;flex-direction:column;align-items:center;margin-top:30px"><div id="bc" style="width:250px;height:250px;border-radius:50%;border:3px solid var(--ac);background:#f59e0b1a;transform:scale(.55);display:flex;align-items:center;justify-content:center"><span id="bn" style="font-size:44px;font-weight:800;color:var(--ac)"></span></div><h2 id="bt" style="color:var(--ac);margin:20px 0 6px">شهيق</h2><div class="mu" style="text-align:center">الموجة تأتي وتذهب. ابق هنا. أنت أقوى منها.</div></div>`;
+ if(sosT=='dhikr')b=DH.map(x=>`<div class="q">${x}</div>`).join('');
+ if(sosT=='quotes')b=QU.map(x=>`<div class="n"><span style="color:var(--ac)">🍃</span><div>${x}</div></div>`).join('');
+ if(sosT=='tips')b=TIPS.map((x,i)=>`<div class="n"><b>${i+1}</b><div>${x}</div></div>`).join('');
+ $('sos').innerHTML=`<div class="hd"><button onclick="closeSos()" style="text-align:right">✕</button><span>لحظة. تنفس.</span><span></span></div><div class="seg">${T.map(t=>`<button class="${sosT==t[0]?'on':''}" onclick="sosT='${t[0]}';sosR()">${t[1]}</button>`).join('')}</div>`+b;
+ if(sosT=='breath'){const P=[['شهيق',5,1],['احتفظ',7,1],['زفير',8,.55]];let i=0,left=0;const c0=$('bc');c0.style.transform='scale(.55)';void c0.offsetWidth;
+ const tick=()=>{const c=$('bc');if(!c)return;if(left<=0){const p=P[i];left=p[1];$('bt').textContent=p[0];c.style.transition='transform '+(p[0]=='احتفظ'?0:p[1])+'s ease-in-out';c.style.transform='scale('+p[2]+')';i=(i+1)%3}$('bn').textContent=left;left--};
+ tick();tm=setInterval(tick,1000)}}
+let warned=false;
+function checkWarn(){if(warned)return;warned=true;
+ if(!Object.keys(S.days).length)return;const m=missing();if(!m.length&&S.days[today()])return;
+ const k=m.length?m[0]:today();
+ const msg=m.length?`لم تسجّل ${m.length>1?m.length+' أيام (أقدمها '+k+')':'يوم '+k}. إن لم تسجّل ${m.length>1?'هذه الأيام':'هذا اليوم'} فسيُحتسب بصفر نقاط، وقد يؤثر ذلك على مرحلتك.`:'لم تسجّل يوم اليوم بعد. إن لم تسجّله قبل انتهائه فسيُحتسب بصفر نقاط.';
+ const w=document.createElement('div');w.id='wm';w.style.cssText='position:fixed;inset:0;background:#000b;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px';
+ w.innerHTML=`<div class="cd" style="max-width:340px;text-align:center;margin:0"><div style="font-size:34px">⚠️</div><h3 style="margin:6px 0">تنبيه</h3><div>${msg}</div><div class="opts" style="margin:16px 0 0"><button id="wi" disabled style="opacity:.4">تجاهل (5)</button><button id="wr" class="on" disabled style="opacity:.4">تسجيل (5)</button></div></div>`;
+ document.body.appendChild(w);
+ let n=5;const t=setInterval(()=>{n--;const i=$('wi'),r=$('wr');if(n>0){i.textContent='تجاهل ('+n+')';r.textContent='تسجيل ('+n+')'}else{clearInterval(t);i.textContent='تجاهل';r.textContent='تسجيل';i.disabled=r.disabled=false;i.style.opacity=r.style.opacity=1}},1000);
+ $('wi').onclick=()=>w.remove();
+ $('wr').onclick=()=>{w.remove();V='eval';msgT='';pick(k);scrollTo(0,0)}}
+let lastBack=0;
+function toast(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:20px;z-index:40;font-size:14px';document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+function onBack(){
+ if($('wm'))return;
+ if($('sos').classList.contains('on')){closeSos();return}
+ if(V!='home'){go('home');return}
+ const n=Date.now();
+ if(n-lastBack<2000){try{window.Capacitor.Plugins.App.exitApp()}catch(e){}return}
+ lastBack=n;toast('اضغط مرة أخرى للخروج')}
+window.hasinSOS=()=>{try{window.HasinNative.consumeSos()}catch(e){}if(!$('sos').classList.contains('on')){sosT='breath';openSos()}};
+function chkSos(){try{if(window.HasinNative.consumeSos()){warned=true;window.hasinSOS()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkSos()});
+chkSos();setTimeout(chkSos,500);setTimeout(chkSos,1500);
+try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('backButton',onBack)}catch(e){}
+render();checkWarn();
+</script></body></html>
