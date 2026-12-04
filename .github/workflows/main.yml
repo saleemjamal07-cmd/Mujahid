@@ -36,9 +36,16 @@ jobs:
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
-              private int count = 0;
-              private long first = 0;
               private boolean pending = false;
+              private final SosKeys keys = new SosKeys(this, new Runnable() {
+                  @Override
+                  public void run() {
+                      try {
+                          getBridge().getWebView().evaluateJavascript("window.hasinSOS && window.hasinSOS()", null);
+                      } catch (Exception e) {
+                      }
+                  }
+              });
 
               public class Native {
                   @JavascriptInterface
@@ -83,8 +90,8 @@ jobs:
                   }
 
                   @JavascriptInterface
-                  public void setSos(boolean vol, boolean pow) {
-                      getSharedPreferences("hasin", 0).edit().putBoolean("vol", vol).putBoolean("pow", pow).apply();
+                  public void setSos(boolean vol, boolean pow, String mode, double pause) {
+                      getSharedPreferences("hasin", 0).edit().putBoolean("vol", vol).putBoolean("pow", pow).putString("vm", mode).putLong("pause", (long) pause).apply();
                   }
 
                   @JavascriptInterface
@@ -127,25 +134,7 @@ jobs:
 
               @Override
               public boolean dispatchKeyEvent(KeyEvent event) {
-                  int code = event.getKeyCode();
-                  if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
-                          && (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)
-                          && getSharedPreferences("hasin", 0).getBoolean("vol", true)) {
-                      long now = System.currentTimeMillis();
-                      if (count == 0 || now - first > 2000) {
-                          first = now;
-                          count = 1;
-                      } else {
-                          count++;
-                      }
-                      if (count >= 3) {
-                          count = 0;
-                          try {
-                              getBridge().getWebView().evaluateJavascript("window.hasinSOS && window.hasinSOS()", null);
-                          } catch (Exception e) {
-                          }
-                      }
-                  }
+                  keys.handle(event);
                   return super.dispatchKeyEvent(event);
               }
           }
@@ -162,8 +151,12 @@ jobs:
           import android.view.accessibility.AccessibilityEvent;
 
           public class SosService extends AccessibilityService {
-              private int count = 0;
-              private long first = 0;
+              private final SosKeys keys = new SosKeys(this, new Runnable() {
+                  @Override
+                  public void run() {
+                      launch();
+                  }
+              });
               private int pc = 0;
               private long pf = 0;
               private BroadcastReceiver rcv;
@@ -182,7 +175,8 @@ jobs:
                   rcv = new BroadcastReceiver() {
                       @Override
                       public void onReceive(Context c, Intent i) {
-                          if (!getSharedPreferences("hasin", 0).getBoolean("pow", false)) {
+                          if (!getSharedPreferences("hasin", 0).getBoolean("pow", false)
+                                  || System.currentTimeMillis() < getSharedPreferences("hasin", 0).getLong("pause", 0)) {
                               return;
                           }
                           long n = System.currentTimeMillis();
@@ -222,23 +216,118 @@ jobs:
 
               @Override
               protected boolean onKeyEvent(KeyEvent event) {
-                  int code = event.getKeyCode();
-                  if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
-                          && (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN)
-                          && getSharedPreferences("hasin", 0).getBoolean("vol", true)) {
-                      long now = System.currentTimeMillis();
-                      if (count == 0 || now - first > 2000) {
+                  keys.handle(event);
+                  return false;
+              }
+          }
+          JAVA
+          cat > $D/SosKeys.java <<'JAVA'
+          package com.hasin.app;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import android.view.KeyEvent;
+
+          public class SosKeys {
+              private final Context ctx;
+              private final Runnable action;
+              private final Handler h = new Handler(Looper.getMainLooper());
+              private boolean up = false;
+              private boolean down = false;
+              private long tu = 0;
+              private long td = 0;
+              private int count = 0;
+              private long first = 0;
+
+              private final Runnable hold = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (up && down) {
+                          up = false;
+                          down = false;
+                          fire();
+                      }
+                  }
+              };
+
+              public SosKeys(Context c, Runnable a) {
+                  ctx = c;
+                  action = a;
+              }
+
+              private void fire() {
+                  try {
+                      Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+                      if (v != null) {
+                          if (Build.VERSION.SDK_INT >= 26) {
+                              v.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE));
+                          } else {
+                              v.vibrate(200);
+                          }
+                      }
+                  } catch (Exception e) {
+                  }
+                  action.run();
+              }
+
+              public void handle(KeyEvent e) {
+                  int c = e.getKeyCode();
+                  if (c != KeyEvent.KEYCODE_VOLUME_UP && c != KeyEvent.KEYCODE_VOLUME_DOWN) {
+                      return;
+                  }
+                  SharedPreferences p = ctx.getSharedPreferences("hasin", 0);
+                  if (!p.getBoolean("vol", true)) {
+                      return;
+                  }
+                  if (System.currentTimeMillis() < p.getLong("pause", 0)) {
+                      return;
+                  }
+                  String mode = p.getString("vm", "chord");
+                  if (e.getAction() == KeyEvent.ACTION_UP) {
+                      if (c == KeyEvent.KEYCODE_VOLUME_UP) {
+                          up = false;
+                      } else {
+                          down = false;
+                      }
+                      h.removeCallbacks(hold);
+                      return;
+                  }
+                  if (e.getAction() != KeyEvent.ACTION_DOWN) {
+                      return;
+                  }
+                  long now = System.currentTimeMillis();
+                  if (mode.equals("chord")) {
+                      if (e.getRepeatCount() != 0) {
+                          return;
+                      }
+                      if (c == KeyEvent.KEYCODE_VOLUME_UP) {
+                          up = true;
+                          tu = now;
+                      } else {
+                          down = true;
+                          td = now;
+                      }
+                      if (up && down && Math.abs(tu - td) <= 800) {
+                          h.removeCallbacks(hold);
+                          h.postDelayed(hold, 2000);
+                      }
+                  } else if (e.getRepeatCount() == 0) {
+                      if (count == 0 || now - first > 2500) {
                           first = now;
                           count = 1;
                       } else {
                           count++;
                       }
-                      if (count >= 3) {
+                      if (count >= 5) {
                           count = 0;
-                          launch();
+                          fire();
                       }
                   }
-                  return false;
               }
           }
           JAVA
@@ -254,7 +343,7 @@ jobs:
           cat > $R/values/sos_strings.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <string name="sos_desc">اضغط زر الصوت 3 مرات لفتح شاشة الطوارئ SOS في تطبيق مجاهد. هذه الخدمة لا تقرأ أي محتوى من شاشتك.</string>
+              <string name="sos_desc">اضغط زرّي الصوت معاً ثانيتين لفتح شاشة الطوارئ SOS في تطبيق مجاهد. هذه الخدمة لا تقرأ أي محتوى من شاشتك.</string>
           </resources>
           XML
           mkdir -p $R/drawable
@@ -267,6 +356,8 @@ jobs:
           svc = '<service android:name=".SosService" android:exported="true" android:label="@string/app_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/sos_service"/></service>'
           assert '</application>' in s
           s = s.replace('</application>', svc + '</application>')
+          if 'android.permission.VIBRATE' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.VIBRATE"/><application', 1)
           s = s.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><application', 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
