@@ -41,6 +41,15 @@ label{display:block;font-size:14px;margin:8px 0 4px;font-weight:600}
 #sosb{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:#dc2638;border:0;color:#fff;font-size:11px;font-weight:700;z-index:6;box-shadow:0 4px 14px #0008}
 #sos{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 16px;overflow:auto}
 #sos.on{display:block}
+.qbig{flex:1;text-align:center;font-size:26px;line-height:1.8;font-weight:700;padding:0 6px}
+.ar{width:46px;height:46px;border-radius:50%;background:var(--cd);border:1px solid var(--bd);font-size:28px;flex:none;line-height:1}
+input[type=time]{background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;font:inherit}
+#app>*{animation:fi .3s ease both}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+button{transition:transform .12s,background .2s}button:active{transform:scale(.96)}
+.dbar{position:sticky;top:0;z-index:8;background:#dc2638;color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;font-weight:700}
+.dbar button{background:#fff3;border:0;border-radius:10px;padding:6px 10px;color:#fff;font-size:13px}
 .dot{display:inline-block;width:22px;height:22px;border:2px solid var(--bd);border-radius:50%;vertical-align:middle}
 .dot.on{background:var(--ac);border-color:var(--ac)}
 .q{border:1px solid var(--ac);border-radius:14px;padding:16px;margin-bottom:10px;text-align:center;font-size:18px;background:var(--cd)}
@@ -59,13 +68,15 @@ label{display:block;font-size:14px;margin:8px 0 4px;font-weight:600}
 <div id="sos"></div>
 <script>
 const $=id=>document.getElementById(id);
-let S={color:'#f59e0b',shape:0,theme:'mixed',dark:1,lang:'ar',days:{},brain:{},chal:{d:'',x:[]},doc:{},notes:[],tab:'doc'};
+let S={color:'#f59e0b',shape:0,theme:'mixed',dark:1,lang:'ar',days:{},brain:{},chal:{d:'',x:[]},doc:{},notes:[],tab:'doc',urges:[],reviews:{},plans:[],risk:{on:false,times:[]}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hasin2')||'{}'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('hasin2',JSON.stringify(S))}catch(e){}};
 const fd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>fd(new Date());
 const prev=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()-1);return fd(d)};
-let V='home',ev=null,evd=today(),msgT='',per=30,cs='pts',sosT='breath',tm=null,br={deep:0,soc:0,scr:0,sh:0,note:''};
+if(!S.chalStart){S.chalStart=today();sv()}
+if(!S.nt)S.nt={am:{on:1,t:'07:00',c:'gold'},pm:{on:1,t:'22:00',c:'indigo'}};if(!S.sosm)S.sosm={vol:1,pow:0};
+let wd=null,li=-1,dgHide=0,cur=null,aft=false,rv=null,revD=null,V='home',ev=null,evd=today(),msgT='',per=30,cs='pts',sosT='breath',tm=null,br={deep:0,soc:0,scr:0,sh:0,note:''};
 const COLORS=['#f59e0b','#ef4444','#3b82f6','#facc15','#22c55e','#a855f7','#ec4899','#4f46e5','#ffffff','#9ca3af'];
 const SHN=['⚡','🔥','💡','🌱','%'];
 const SH=[
@@ -79,12 +90,12 @@ return `<svg width="190" height="240" viewBox="0 0 120 140"><defs><clipPath id="
 const CFG=[0,{n:10,avg:70,min:0,w:20,b:0,r:99},{n:30,avg:80,min:60,w:50,b:20,r:3},{n:20,avg:85,min:70,w:30,b:70,r:1}];
 const total=()=>Object.values(S.days).reduce((a,x)=>a+x.score+(x.bonus||0),0);
 const nxt=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+1);return fd(d)};
-function dl(){const ks=Object.keys(S.days).sort();if(!ks.length)return[];const e=S.days[today()]?today():prev(today());const o=[];let d=ks[0],i=0;while(d<=e&&i++<2000){o.push([d,S.days[d]||{score:0,rel:false,missing:true}]);d=nxt(d)}return o}
+function dl(f){const ks=Object.keys(S.days).sort();if(!ks.length)return[];const e=(S.days[today()]||f)?today():prev(today());const o=[];let d=ks[0],i=0;while(d<=e&&i++<2000){o.push([d,S.days[d]||{score:0,rel:false,missing:true}]);d=nxt(d)}return o}
 const missing=()=>dl().filter(x=>x[1].missing).map(x=>x[0]);
-function pick(k){evd=k;const t=S.days[k];ev=t?{rel:t.rel?1:0,a:t.a.slice()}:{rel:null,a:[0,0,0,0]};render()}
+function pick(k){evd=k;const t=S.days[k];ev=t?{rel:t.rel?1:0,a:t.a.slice(),mood:t.mood,sleep:t.sleep}:{rel:null,a:[0,0,0,0]};render()}
 function missStrip(){const m=missing();if(!m.length)return'';return `<label style="margin-top:18px">أيام غير مسجلة</label><div class="mu" style="margin-bottom:6px">تُحسب بصفر نقاط حتى تسجّلها — اضغط على اليوم لتقييمه</div><div class="scroll">${m.map(d=>`<button class="ch ${evd==d?'on':''}" onclick="pick('${d}');scrollTo(0,0)">${d}</button>`).join('')}</div>`}
 function calc(){let st=1,w=[],sd=[];
- for(const [d,x] of dl()){if(st>3)break;const c=CFG[st];
+ for(const [d,x0] of dl()){if(st>3)break;const c=CFG[st];const x=Object.assign({},x0,{score:Math.round(x0.score*chF(d,CP[st]))});
   if(st>1)sd.push(x);
   if(x.rel){w.push(x);if(st>1&&w.filter(y=>y.rel).length>=c.r){st--;w=[];sd=[];continue}}
   else if(x.score<c.min)w=[];
@@ -97,7 +108,7 @@ function calc(){let st=1,w=[],sd=[];
  const prog=st>3?100:w.length/CFG[st].n*100;
  return{st,prog,warn,pct:st>3?100:Math.round(CFG[st].b+prog*CFG[st].w/100)}}
 function streak(){let k=today(),n=0;if(!S.days[k])k=prev(k);while(S.days[k]&&!S.days[k].rel){n++;k=prev(k)}return n}
-const avg7=()=>{const k=dl().slice(-7);return k.length?Math.round(k.reduce((a,x)=>a+x[1].score,0)/k.length):0};
+const avg7=()=>{const k=dl(true).slice(-7);return k.length?Math.round(k.reduce((a,x)=>a+x[1].score,0)/k.length):0};
 const ttl=s=>s>=80?'انتصار ساحق':s>=50?'معركة ناجحة':s>=30?'معركة متوسطة':'يوم صعب';
 const hd=(t,l,r)=>`<div class="hd"><button onclick="${r?r[1]:''}">${r?r[0]:''}</button><span>${t}</span><button onclick="${l[1]}">${l[0]}</button></div>`;
 const back=['‹',"go('home')"];
@@ -106,15 +117,19 @@ function render(){
  document.documentElement.dataset.t=S.dark?'dark':'light';document.documentElement.style.setProperty('--ac',S.color);
  const tabs=[['home','🏠','الرئيسية'],['eval','🛡','التقييم اليومي'],['journal','📖','المفكرة'],['chart','📊','الرسم البياني'],['ach','🏆','الإنجازات']];
  $('tabs').innerHTML=tabs.map(t=>`<button class="${V==t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
- $('tabs').style.display=['brain','chal','set'].includes(V)?'none':'flex';$('sosb').style.display=V=='set'?'none':'block';
- $('app').innerHTML=({home,eval:evalV,journal,chart,ach,brain,chal,set})[V]();
- if(V=='brain')foc()}
-function home(){const c=calc(),k=Object.keys(S.days).sort(),l=k.length?S.days[k[k.length-1]].score:0,bk=Object.keys(S.brain).sort(),f=bk.length?S.brain[bk[bk.length-1]].f:'-';
+ $('tabs').style.display=['brain','chal','set','trig','review','wk','lsn'].includes(V)?'none':'flex';$('sosb').style.display=V=='set'?'none':'block';
+ $('app').innerHTML=dbar()+({home,eval:evalV,journal,chart,ach,brain,chal,set,trig:trigV,review:reviewV,wk,lsn})[V]();
+ if(V=='brain')foc();if(V=='chart'){const e=$('chs');if(e)e.scrollLeft=e.scrollWidth}}
+function home(){const lv=level(),c=calc(),k=Object.keys(S.days).sort(),l=k.length?S.days[k[k.length-1]].score:0,bk=Object.keys(S.brain).sort(),f=bk.length?S.brain[bk[bk.length-1]].f:'-';
  return hd('مجاهد',['☰',"go('set')"],['⚡',"go('chal')"])+`<div style="text-align:center">${fig(c.pct)}<h2 style="margin:6px 0 4px">${ttl(l)}</h2><div class="mu">كل يوم معركة .. وكل نقطة انتصار</div><div class="mu" style="margin-top:6px;color:var(--ac)">${c.st>3?"اكتملت المراحل الثلاث 🎉":Math.round(c.prog)+"% من المرحلة "+["","الأولى","الثانية","الثالثة"][c.st]}</div>${c.warn?`<div class="cd" style="border-color:#ef4444;color:#ef4444;margin-top:10px;font-size:14px">⚠️ إنذار: متوسط نقاط هذا الأسبوع ${c.warn.a} وهو أقل من ${c.warn.need} (شرط المرحلة السابقة). تبقّى ${c.warn.left} من الأيام قبل نهاية الأسبوع، وإلا ستعود إلى المرحلة السابقة.</div>`:""}</div>
  <div class="st"><div><span style="color:var(--ac)">💡</span><b>${f}</b><span class="mu">تركيز</span></div><div><span style="color:var(--ac)">↗</span><b>${avg7()}</b><span class="mu">متوسط 7 أيام</span></div><div><span style="color:var(--ac)">🔥</span><b>${streak()}</b><span class="mu">سلسلة</span></div></div>
+ <div class="cd" style="text-align:center"><div class="mu">مستوى التعافي</div><div class="big" style="font-size:34px">${lv.v}% · ${lv.n}</div></div>
  <button class="row" onclick="go('eval')"><i>🛡</i><div><b>التقييم اليومي</b><span class="mu">سجل معركتك اليوم</span></div>‹</button>
  <button class="row" onclick="go('brain')"><i>▣</i><div><b>التعفن الدماغي</b><span class="mu">سجل صحة دماغك</span></div>‹</button>
- <button class="row" onclick="go('chal')"><i>⚡</i><div><b>التحديات</b><span class="mu">تحديات يومية</span></div>‹</button>`}
+ <button class="row" onclick="go('chal')"><i>⚡</i><div><b>التحديات</b><span class="mu">تحديات يومية</span></div>‹</button>
+ <button class="row" onclick="go('lsn')"><i>📘</i><div><b>درس اليوم</b><span class="mu">دقيقتان من العلم والتمرين</span></div>‹</button>
+ <button class="row" onclick="go('wk')"><i>📝</i><div><b>الفحص الأسبوعي</b><span class="mu">رأس المال والثقة بالنفس</span></div>‹</button>
+ <button class="row" onclick="go('trig')"><i>📊</i><div><b>تحليل المحفزات</b><span class="mu">أوقات خطرك وأسبابه</span></div>‹</button>`}
 const QS=[['المعركة 1: الرغبة الجسدية',[['استسلمت فوراً',0],['استسلمت خلال 5 دقائق',10],['أجلت 10 دقائق ثم استسلمت',20],['صمدت حتى خفت الموجة (15-30 دقيقة)',30]]],
 ['المعركة 2: كسر التبريرات',[['صدقت التبرير وفعلتها',0],['لاحظته ولم أحاربه',10],['حاربته لكن غلبني',20],['كسرته وغيرت تفكيري بالكامل',30]]],
 ['المعركة 3: الفعل البديل',[['لم أفعل شيئاً سوى القلق',0],['غيرت مكاني لكن عدت',10],['نشاط خفيف كالمشي',20],['نشاط مغاير تماماً وشعرت بالإنجاز',30]]],
@@ -122,21 +137,28 @@ const QS=[['المعركة 1: الرغبة الجسدية',[['استسلمت ف�
 const dayPts=()=>{const R=ev.rel==1,s=ev.a.slice(0,R?4:3).reduce((x,y)=>x+y,0);return R?Math.max(0,s-25):s+(ev.rel===0?10:0)};
 function evalV(){const R=ev.rel==1;return hd(evd==today()?'التقييم اليومي':'تقييم يوم '+evd,['',''])+`<label>هل انتكست اليوم؟</label><div class="opts"><button class="${R?'on':''}" onclick="ev.rel=1;render()">نعم</button><button class="${ev.rel===0?'on':''}" onclick="ev.rel=0;render()">لا</button></div>`+
  QS.slice(0,R?4:3).map((q,i)=>`<label>${q[0]}</label><select onchange="ev.a[${i}]=+this.value;render()">${q[1].map(o=>`<option value="${o[1]}" ${ev.a[i]==o[1]?'selected':''}>${o[0]} (${o[1]})</option>`).join('')}</select>`).join('')+
- `<div class="cd hl"><div class="mu">مجموع اليوم</div><div class="big">${dayPts()}</div><div class="mu">${R?'شاملة خصم الانتكاسة (−25)':ev.rel===0?'✅ يوم انتصار (+10)':ttl(dayPts())}</div></div><button class="pr" onclick="saveDay()">حفظ التقييم</button><div class="mu" style="text-align:center;margin-top:8px">${msgT}</div>`+missStrip()}
+ `<label>مزاجك اليوم</label><div class="opts">${['😞','😕','😐','🙂','😄'].map((e,i)=>`<button class="${ev.mood==i+1?'on':''}" onclick="ev.mood=${i+1};render()">${e}</button>`).join('')}</div><label>ساعات نومك الليلة الماضية</label><select onchange="ev.sleep=+this.value||null"><option value="">—</option>${[4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${ev.sleep==v?'selected':''}>${v==4?'4 أو أقل':v==10?'10 أو أكثر':v}</option>`).join('')}</select>
+ <div class="cd hl" style="margin-top:12px"><div class="mu">مجموع اليوم</div><div class="big">${dayPts()}</div><div class="mu">${R?'شاملة خصم الانتكاسة (−25)':ev.rel===0?'✅ يوم انتصار (+10)':ttl(dayPts())}</div><div class="mu" style="margin-top:6px">⚡ التحديات: ${chDone(evd)} من ${chNeed(calc().st)} المطلوبة</div></div><button class="pr" onclick="saveDay()">حفظ التقييم</button><div class="mu" style="text-align:center;margin-top:8px">${msgT}</div>${ev.rel==1&&S.days[evd]?`<button class="row" style="justify-content:center;margin-top:10px" onclick="openRev('${evd}')">📝 مراجعة الزلّة</button>`:''}`+missStrip()}
 function saveDay(){if(ev.rel===null){msgT='اختر أولاً: هل انتكست اليوم؟';render();return}
  const sc=dayPts(),k=evd,rel=ev.rel==1;let b=0,m=0;
- S.days[k]={score:sc,rel,a:ev.a.slice(),bonus:0};
+ S.days[k]={score:sc,rel,a:ev.a.slice(),bonus:0,mood:ev.mood,sleep:ev.sleep};
  if(!rel&&sc>80){let n=0,d=k;while(S.days[d]&&S.days[d].score>80&&!S.days[d].rel){n++;d=prev(d)}m=((n-1)%7)+1;b=m==3?5:m==5?10:m==7?15:0;if(m==7)S.gold7=true}
- S.days[k].bonus=b;sv();msgT='تم الحفظ'+(k!=today()?' ليوم '+k:'')+': '+sc+' نقطة'+(b?' + مكافأة '+b:'')+(m==7?' 🏅 وسام السلسلة الذهبية':'')+(rel?'':' — ✅ يوم انتصار');if(evd!=today())pick(today());else render()}
-function foc(){const f=Math.max(0,Math.min(100,Math.round(60+br.deep*10-br.soc*8-br.scr*3-br.sh*1.5)));br.f=f;$('foc').textContent=f;const k=Object.keys(S.brain).sort().slice(-7);$('fa').textContent=k.length?Math.round(k.reduce((a,d)=>a+S.brain[d].f,0)/k.length):0}
+ if(!rel&&sc>=70&&S.days[prev(k)]&&S.days[prev(k)].rel)b+=10;S.days[k].bonus=b;sv();msgT='تم الحفظ'+(k!=today()?' ليوم '+k:'')+': '+sc+' نقطة'+(b?' + مكافأة '+b:'')+(m==7?' 🏅 وسام السلسلة الذهبية':'')+(rel?'':' — ✅ يوم انتصار');if(!rel&&sc>=80)confetti();if(rel&&!(S.reviews&&S.reviews[k]))openRev(k);else if(evd!=today())pick(today());else render()}
+function foc(){const f=Math.max(0,Math.min(100,Math.round(60+br.deep*10-br.soc*8-br.scr*3-br.sh*10)));br.f=f;$('foc').textContent=f;const k=Object.keys(S.brain).sort().slice(-7);$('fa').textContent=k.length?Math.round(k.reduce((a,d)=>a+S.brain[d].f,0)/k.length):0}
 function brain(){return hd('التعفن الدماغي',back)+`<div class="cd hl"><div class="mu">مستوى التركيز</div><div class="big" id="foc">60</div><div class="mu">متوسط 7 أيام: <b id="fa">0</b></div></div>`+
- [['deep','العمل العميق (ساعات)'],['soc','سوشيال ميديا (ساعات)'],['scr','وقت الشاشة (ساعات)'],['sh','فيديوهات قصيرة (عدد)']].map(x=>`<label>${x[1]}</label><input type="number" min="0" value="${br[x[0]]}" oninput="br.${x[0]}=+this.value||0;foc()">`).join('')+
+ [['deep','العمل العميق (ساعات)'],['soc','سوشيال ميديا (ساعات)'],['scr','وقت الشاشة (ساعات)'],['sh','فيديوهات قصيرة (ساعات)']].map(x=>`<label>${x[1]}</label><input type="number" min="0" step="0.25" inputmode="decimal" value="${br[x[0]]}" oninput="br.${x[0]}=+this.value||0;foc()">`).join('')+
  `<textarea placeholder="أضف ملاحظة" oninput="br.note=this.value">${br.note}</textarea><button class="pr" onclick="S.brain[today()]=Object.assign({},br);sv();render()">💾 حفظ السجل</button><label style="margin-top:16px;color:var(--mu)">اخر السجلات</label>`+
  (Object.keys(S.brain).length?Object.keys(S.brain).sort().reverse().slice(0,7).map(d=>`<div class="cd"><span class="mu">${d}</span> — تركيز <b style="color:var(--ac)">${S.brain[d].f}</b> ${S.brain[d].note||''}</div>`).join(''):'<div class="mu" style="text-align:center">لا توجد بيانات بعد</div>')}
 const CH=[['🧊','دش بارد 30 ثانية'],['🚶','مشي 30 دقيقة'],['💪','20 تمرين ضغط'],['📖','اقرأ 10 صفحات'],['🌙','صفحة من القرآن'],['✍','اكتب 3 سطور'],['🍃','5 دقائق تأمل'],['📵','لا فيديوهات قصيرة'],['☀','لا سوشيال صباحاً'],['⚡','60د عمل عميق']];
 function chal(){if(S.chal.d!=today())S.chal={d:today(),x:[]};const gen=S.theme=='general';
- const it=i=>(gen&&i==4)?'':`<button class="row" onclick="tgC(${i})"><i>${CH[i][0]}</i><div>${CH[i][1]}</div><span class="dot ${S.chal.x.includes(i)?'on':''}"></span></button>`;
- return chHd()+`<div class="cd hl"><div class="big">${S.chal.x.length}/10</div><div class="mu">اليوم</div></div><label class="mu">تطوير الذات</label>`+[0,1,2,3,4,5,6].map(it).join('')+`<label class="mu">مكافحة التعفن الدماغي</label>`+[7,8,9].map(it).join('')}
+ const it=i=>(gen&&i==4)?'':`<button class="row" onclick="tgC(${i})"><i>${lab(i)[0]}</i><div>${lab(i)[1]}</div><span class="dot ${S.chal.x.includes(i)?'on':''}"></span></button>`;
+ return chHd()+`<div class="cd hl"><div class="big">${S.chal.x.length}/10</div><div class="mu">اليوم</div></div><div class="mu" style="text-align:center;margin-bottom:10px">⚠️ إلزامي: أنجز ${chNeed(calc().st)} من ${chMax()} على الأقل لتُحتسب نقاط يومك كاملة في مرحلتك الحالية، وإلا تُخفَّض نقاطه بنسبة ما أنجزته من المطلوب.</div><label class="mu">تطوير الذات</label>`+[0,1,2,3,4,5,6].map(it).join('')+`<label class="mu">مكافحة التعفن الدماغي</label>`+[7,8,9].map(it).join('')}
+const CP=[0,.5,.7,.9];
+const chMax=()=>S.theme=='general'?9:10;
+const chNeed=st=>Math.max(1,Math.ceil(chMax()*CP[Math.min(st,3)]));
+const chDone=d=>(d==today()&&S.chal.d==d)?S.chal.x.length:((S.chalH||{})[d]||0);
+const chF=(d,p)=>{if(!S.chalStart||d<S.chalStart)return 1;return Math.min(1,chDone(d)/Math.max(1,Math.ceil(chMax()*p)))};
+const lab=i=>(i==3&&S.theme=='islamic')?['🕌','أداء الصلوات الخمس']:CH[i];
 function tgC(i){const x=S.chal.x,j=x.indexOf(i);j<0?x.push(i):x.splice(j,1);(S.chalH=S.chalH||{})[today()]=x.length;sv();render()}
 function devPct(){const mx=S.theme=='general'?9:10;let t=0,d=today();for(let i=0;i<7;i++){t+=(d==today()&&S.chal.d==d)?S.chal.x.length:((S.chalH||{})[d]||0);d=prev(d)}return Math.min(100,Math.round(t/(mx*7)*100))}
 function chHd(){return `<div class="hd" style="grid-template-columns:78px 1fr 78px"><div title="تطوير الذات آخر 7 أيام" style="display:flex;align-items:center;gap:4px;color:#e6b422;font-weight:800;font-size:14px;white-space:nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e6b422" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>${devPct()}%</div><span>التحديات</span><button onclick="go('home')" style="text-align:left">‹</button></div>`}
@@ -146,14 +168,28 @@ function journal(){return hd('المفكرة',['','']) +`<div class="seg"><butto
  `<textarea id="nt" placeholder="اكتب ملاحظاتك وأفكارك..."></textarea><button class="pr" onclick="addN()">حفظ</button>`+S.notes.map((n,i)=>`<div class="cd"><span class="mu">${n.d}</span> <button style="float:left;background:none;border:0" onclick="S.notes.splice(${i},1);sv();render()">✕</button><div style="white-space:pre-wrap;margin-top:6px">${n.t.replace(/</g,'&lt;')}</div></div>`).join(''))}
 function addN(){const v=$('nt').value.trim();if(v){S.notes.unshift({d:today(),t:v});sv();render()}}
 const PER=[[7,'آخر 7 أيام'],[20,'آخر 20 يوم'],[30,'آخر 30 يوم'],[60,'آخر 60 يوم'],[90,'آخر 90 يوم'],[180,'آخر 6 أشهر'],[365,'آخر سنة'],[0,'كاملة']];
-function chart(){const src=cs=='pts'?S.days:S.brain,key=cs=='pts'?'score':'f';let k=Object.keys(src).sort();if(per)k=k.slice(-per);
- const W=320,H=200,m=20,v=k.map(d=>src[d][key]);let pts;
- if(v.length<2){const y=H-m-(v[0]||0)/100*(H-2*m);pts=[[m,y],[W-m,y]]}else pts=v.map((x,i)=>[m+i*(W-2*m)/(v.length-1),H-m-x/100*(H-2*m)]);
- let d=`M${pts[0][0]} ${pts[0][1]}`;for(let i=0;i<pts.length-1;i++){const a=pts[i-1]||pts[i],b=pts[i],c=pts[i+1],e=pts[i+2]||c;d+=` C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`}
+function chart(){
+ const br_=cs=='brain',all=dl(),t=today();
+ let days=[];
+ if(all.length){if(per){let d=t;for(let i=0;i<per;i++){days.unshift(d);d=prev(d)}}else{let d=all[0][0];while(d<=t&&days.length<1500){days.push(d);d=nxt(d)}}}
+ const f0=all.length?all[0][0]:t;
+ const val=d=>{if(br_)return S.brain[d]?S.brain[d].f:null;const x=S.days[d];if(x)return x.score;return(d>=f0&&d<=t)?0:null};
+ const n=days.length,px=n<=10?46:n<=31?32:n<=100?16:8,ml=6,T=18,B=40,H=250,W=ml*2+Math.max(n,1)*px;
+ const Y=v=>T+(100-v)/100*(H-T-B),X=i=>ml+(i+.5)*px,step=Math.ceil(26/px);
+ let g='',lb='',pts=[],dots='',last=null;
+ for(let v=0;v<=100;v+=10)g+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width="${v%20?.5:1}"/>`;
+ days.forEach((d,i)=>{
+  if(px>=14||i%step==0)g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="var(--bd)" stroke-width=".7"/>`;
+  if(i%step==0){const dd=+d.slice(8),mm=+d.slice(5,7);lb+=`<text x="${X(i)}" y="${H-B+14}" font-size="10" fill="var(--mu)" text-anchor="middle">${dd}</text>`+((dd==1||i==0)?`<text x="${X(i)}" y="${H-B+27}" font-size="9" fill="var(--ac)" text-anchor="middle">${mm}/</text>`:'')}
+  const v=val(d);
+  if(v!=null){pts.push([X(i),Y(v)]);last=v;if(n<=60)dots+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="var(--ac)"/>`+(px>=40?`<text x="${X(i)}" y="${Y(v)-8}" font-size="10" fill="var(--tx)" text-anchor="middle">${v}</text>`:'')}
+ });
+ const ya=`<svg width="30" height="${H}" dir="ltr">${[0,20,40,60,80,100].map(v=>`<text x="26" y="${Y(v)+4}" font-size="10" fill="var(--mu)" text-anchor="end">${v}</text>`).join('')}</svg>`;
+ const svg=`<svg width="${W}" height="${H}" dir="ltr">${g}${lb}<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg>`;
  return hd('الرسم البياني',['',''])+`<div class="seg"><button class="${cs=='brain'?'on':''}" onclick="cs='brain';render()">التعفن الدماغي</button><button class="${cs=='pts'?'on':''}" onclick="cs='pts';render()">النقاط</button></div><div class="scroll">${PER.map(p=>`<button class="ch ${per==p[0]?'on':''}" onclick="per=${p[0]};render()">${p[1]}</button>`).join('')}</div>
- <div class="cd" style="height:300px;display:flex;flex-direction:column;justify-content:flex-end"><svg viewBox="0 0 ${W} ${H}" width="100%" dir="ltr"><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="3"/></svg><div class="mu" style="text-align:center">القيمة الأخيرة: <b style="color:var(--ac)">${v.length?v[v.length-1]:0}</b></div></div>`}
+ <div class="cd" style="padding:10px 6px"><div style="display:flex" dir="ltr">${ya}<div id="chs" style="overflow-x:auto;flex:1">${svg}</div></div><div class="mu" style="text-align:center;margin-top:6px">الأفقي: الأيام — الرأسي: ${br_?'مستوى التركيز':'النقاط'} — القيمة الأخيرة: <b style="color:var(--ac)">${last==null?0:last}</b></div></div>`}
 const AC=[['🌱','يوم الأول',1],['🛡','محارب 3 أيام',3],['🥉','الحارس البرونزي',7],['🥈','الحارس الفضي',14],['🥇','الحارس الذهبي',30],['🏅','سيد المقاومة',60],['⭐','المحرر الأعظم',90]];
-function ach(){const s=streak();return hd('الإنجازات',['',''])+`<div class="cd hl"><div class="big">🔥 ${s}</div><div class="mu">يوم متتالي بدون انتكاسة</div><div class="mu" style="margin-top:6px">إجمالي النقاط: <b style="color:var(--ac)">${total()}</b> ${S.gold7?" · 🏅 وسام السلسلة الذهبية":""}</div></div>`+AC.map(a=>`<div class="ach ${s>=a[2]?'on':''}"><i>${s>=a[2]?a[0]:'🔒'}</i><div>${a[1]}<div class="mu">${a[2]} يوم</div></div></div>`).join('')}
+function ach(){const s=streak();return hd('الإنجازات',['',''])+`<div class="cd hl"><div class="big">🔥 ${s}</div><div class="mu">يوم متتالي بدون انتكاسة</div><div class="mu" style="margin-top:6px">إجمالي النقاط: <b style="color:var(--ac)">${total()}</b> ${S.gold7?" · 🏅 وسام السلسلة الذهبية":""}</div></div>`+AC.map(a=>`<div class="ach ${s>=a[2]?'on':''}"><i>${s>=a[2]?a[0]:'🔒'}</i><div>${a[1]}<div class="mu">${a[2]} يوم</div></div></div>`).join('')+medals()}
 function set(){return hd('الإعدادات',['✕',"go('home')"])+`<label>الحساب</label><button class="pr" onclick="alert('تسجيل الدخول يحتاج خادماً ويُضاف عند التحويل إلى APK')">تسجيل الدخول ⇥</button><div class="mu" style="text-align:center;margin:6px 0">وضع الضيف — بياناتك محلية فقط</div>
  <label>اللغة</label><div class="scroll"><button class="ch on">العربية</button><button class="ch" onclick="alert('الترجمة الإنجليزية قيد الإضافة')">English</button></div>
  <div class="cd" style="display:flex;justify-content:space-between;align-items:center">الوضع الداكن<button class="tg ${S.dark?'':'off'}" onclick="S.dark=!S.dark;sv();render()"></button></div>
@@ -166,23 +202,107 @@ function set(){return hd('الإعدادات',['✕',"go('home')"])+`<label>ال
  <div class="mu" style="margin:8px 0">1) اضغط الزر أعلاه ثم اختر «مجاهد» من التطبيقات المثبّتة وفعّل المفتاح.<br>2) إذا كان الخيار رمادياً (أندرويد 13+): اضغط الزر أدناه ← ⋮ ← «السماح بالإعدادات المقيّدة» ثم ارجع.</div>
  <button class="row" style="justify-content:center" onclick="nat('openAppInfo')">فتح معلومات التطبيق</button>
  <label>النسخ الاحتياطي</label><textarea id="bk" placeholder="هنا يظهر نص بياناتك للنسخ، أو الصق نصاً سبق حفظه ثم اضغط استيراد"></textarea><div class="opts" style="margin-top:0"><button onclick="expData()">📋 نسخ بياناتي</button><button onclick="impData()">⤵ استيراد</button></div>
+ <label>الإشعارات</label><div class="cd">${nrow('am','🌅 تحفيز الصباح',[['gold','ذهبي'],['green','أخضر']])}${nrow('pm','🌙 قبل النوم',[['indigo','نيلي'],['yellow','أصفر']])}<div class="mu">تنبيه أوقات الخطر (رسالة عادية) يُضبط من شاشة تحليل المحفزات.</div></div>
+ <label>طريقة تفعيل SOS</label><div class="cd">${tgr('زر الصوت 3 مرات',S.sosm.vol,"tsm('vol')")}${tgr('زر الطاقة 3 مرات (تجريبي)',S.sosm.pow,"tsm('pow')")}</div>
+ <label>بدائلي الجاهزة (سطر لكل بديل)</label><textarea oninput="S.alt=this.value;sv()">${esc(S.alt||'')}</textarea>
+ <div class="cd">${tgr('إخفاء المحتوى ومنع لقطات الشاشة',S.sec,"tsec()")}</div>
  <label>إعادة تعيين</label><button class="row" style="color:#ef4444;justify-content:center" onclick="if(confirm('حذف كل البيانات؟')){try{localStorage.removeItem('hasin2')}catch(e){}location.reload()}">🗑 حذف كل البيانات والبدء من جديد</button>`}
 function nat(f){try{window.HasinNative[f]()}catch(e){alert('هذه الميزة متاحة في تطبيق الأندرويد فقط')}}
 function accSt(){try{return window.HasinNative.isEnabled()?'✅ الاختصار مفعّل':'⚠️ الاختصار غير مفعّل'}catch(e){return'متاح في تطبيق الأندرويد'}}
+
+const RK=[[0,'🌱 مبتدئ الموجات'],[50,'🏄 راكب موجة'],[150,'⛈️ مروّض العواصف'],[400,'🛡️ حارس الذروة'],[1000,'👑 سيّد الأمواج']];
+const rank=()=>{let r=RK[0][1];for(const k of RK)if((S.resil||0)>=k[0])r=k[1];return r};
+function dTimes(){const t=(S.risk&&S.risk.times)||[];if(t.length)return t.map(x=>{const p=x.split(':').map(Number);return p[0]*60+p[1]});const u=S.urges||[];if(u.length<10)return[];const h=Array(24).fill(0);u.forEach(x=>{if(x.h!=null)h[x.h]++});return[h.indexOf(Math.max(...h))*60]}
+function inDanger(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return dTimes().some(t=>m>=t-15&&m<t+60)}
+function rsl(c,a,m){if(a==null||c.b==null||a>c.b||m<10)return;const k=today(),n=(S.wc&&S.wc.d==k)?S.wc.n:0;if(n>=5)return;S.resil=(S.resil||0)+Math.round(c.b*(inDanger()?1.25:1));S.wc={d:k,n:n+1}}
+function level(){const L=[[80,calc().pct]],k=Object.keys(S.wk||{}).sort().pop();
+ if(k){const w=S.wk[k];L.push([10,(w.bar.reduce((a,b)=>a+b,0)-10)/50*100]);L.push([5,w.conf*10])}
+ const u=(S.urges||[]).filter(x=>x.a!=null).slice(-14);if(u.length)L.push([5,100-u.reduce((a,b)=>a+b.a,0)/u.length*10]);
+ const W=L.reduce((a,b)=>a+b[0],0),v=Math.round(L.reduce((a,b)=>a+b[0]*b[1],0)/W);
+ return{v,n:v<20?'بداية':v<40?'تأسيس':v<60?'ثبات':v<80?'قوة':'تحرّر'}}
+function dbar(){return(inDanger()&&!dgHide&&V!='set')?'<div class="dbar">🚨 <span style="flex:1">أنت الآن في وقتك الحرج</span><button onclick="openSos()">خطتي</button><button onclick="dgHide=1;render()">إخفاء</button></div>':''}
+function confetti(){for(let i=0;i<22;i++){const e=document.createElement('div');e.textContent=['🎉','✨','🏆','🔥','⚔️'][i%5];e.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(18+Math.random()*16)+'px;z-index:50;pointer-events:none;animation:fall '+(1.5+Math.random()*1.5)+'s linear forwards';document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button')&&navigator.vibrate)navigator.vibrate(10)});
+const WQ=['في حياتي أشياء أهم عندي من العادة.','أنا راضٍ عن حياتي عموماً.','لدي أشخاص أستند إليهم عند الضعف.','أنام وآكل وأتحرك بانتظام.','لدي أهداف أعمل من أجلها.','أبتعد عن الأماكن والأجهزة المحفِّزة.','أعرف كيف أتصرف عند الرغبة.','أشعر بالفخر بتقدمي.','وقتي مشغول بأنشطة نافعة.','أرى أنني أحرز تقدماً في رحلتي.'];
+function wkKey(){const d=new Date(),y=d.getFullYear(),j=Math.floor((d-new Date(y,0,1))/864e5);return y+'-W'+Math.ceil((j+new Date(y,0,1).getDay()+1)/7)}
+function wk(){if(!wd){const o=(S.wk||{})[wkKey()];wd=o?{bar:o.bar.slice(),conf:o.conf}:{bar:Array(10).fill(4),conf:5}}
+ const sel=(a,f,v)=>`<select onchange="${f}=+this.value">${a.map(x=>`<option ${v==x?'selected':''}>${x}</option>`).join('')}</select>`;
+ return hd('الفحص الأسبوعي',back)+`<div class="mu" style="margin-bottom:8px">قيّم من 1 (لا أوافق) إلى 6 (أوافق بشدة). أداة تأمل وليست تشخيصاً.</div>`+WQ.map((q,i)=>`<label>${i+1}. ${q}</label>${sel([1,2,3,4,5,6],'wd.bar['+i+']',wd.bar[i])}`).join('')+`<label>ثقتي بقدرتي على الاستمرار (0–10)</label>${sel([0,1,2,3,4,5,6,7,8,9,10],'wd.conf',wd.conf)}<button class="pr" style="margin-top:10px" onclick="(S.wk=S.wk||{})[wkKey()]={bar:wd.bar,conf:wd.conf};sv();wd=null;toast('تم الحفظ ✅');go('home')">حفظ</button>`}
+function wkCard(){const u=S.urges||[],g=Array.from({length:7},()=>Array(6).fill(0));u.forEach(x=>{const d=new Date(x.t);g[d.getDay()][Math.floor(d.getHours()/4)]++});const mx=Math.max(1,...g.flat());
+ const DN=['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'],BL=['0-4','4-8','8-12','12-16','16-20','20-24'];
+ const w7=dl(true).slice(-7),av=w7.length?Math.round(w7.reduce((a,x)=>a+x[1].score,0)/w7.length):0,bd=w7.slice().sort((a,b)=>b[1].score-a[1].score)[0];
+ return `<div class="cd"><b>تقرير الأسبوع</b><div class="mu" style="margin-top:6px;line-height:1.9">متوسط 7 أيام: <b style="color:var(--ac)">${av}</b>${bd?' · أفضل يوم: '+bd[0].slice(5)+' ('+bd[1].score+')':''}<br>الصمود: ${rank()} (${Math.round(S.resil||0)})</div></div>
+ <div class="cd"><b>خريطة الخطر</b><table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center;margin-top:6px"><tr><td></td>${BL.map(b=>`<td class="mu">${b}</td>`).join('')}</tr>${g.map((r,i)=>`<tr><td class="mu">${DN[i]}</td>${r.map(v=>`<td style="padding:3px"><div style="height:24px;line-height:24px;border-radius:6px;background:rgba(239,68,68,${v?0.2+0.8*v/mx:0.05})">${v||''}</div></td>`).join('')}</tr>`).join('')}</table></div>`}
+const LS=[['حلقة المحفّز والرغبة والمكافأة','كل عادة تبدأ بمحفّز، فرغبة، فسلوك، فمكافأة قصيرة. فهمك للحلقة يتيح لك كسرها عند أضعف حلقاتها: المحفّز أو السلوك.','اكتب محفّزين مرّا بك اليوم.'],
+['الرغبة موجة','الرغبة ترتفع ثم تبلغ ذروتها ثم تهبط غالباً خلال 15–30 دقيقة إذا لم تغذِّها. المطلوب أن تركبها لا أن تقاتلها.','عند أول رغبة اليوم راقبها دون فعل شيء، وسجّل متى هبطت.'],
+['المحفزات الداخلية والخارجية','المحفّز الخارجي مكان أو جهاز أو وقت، والداخلي شعور كالملل والوحدة والتوتر. اعرف نوعك الأكثر لتستعد له.','صنّف آخر ثلاث رغبات: خارجية أم داخلية؟'],
+['فحص الحالة (HALT)','الجوع والغضب والوحدة والتعب تُضعف التحكم بشدة. قبل أي قرار اسأل: أيها أعيش الآن؟','عند أول رغبة اسأل نفسك الأسئلة الأربعة وعالج ما وجدته.'],
+['التبريرات الشائعة','«مرة واحدة فقط» و«أستحق مكافأة» و«لن يعرف أحد» عبارات يخترعها عقلك ليخفف مقاومتك. سمِّها تبريراً ولا تناقشها.','اكتب أكثر ثلاث عبارات تبريرية تقولها لنفسك.'],
+['الزلّة ليست انتكاسة','الزلّة حدث، والانتكاسة مسار. أخطر ما فيها فكرة «انتهى كل شيء». تعامل معها كمعلومة: ماذا سبقها وماذا أغيّر؟','تذكّر زلّة سابقة واكتب الدرس الوحيد منها.'],
+['النوم والسهر','السهر وحيداً مع الهاتف من أخطر الأوقات. نوم كافٍ ووقت ثابت يخفضان الاندفاع.','حدّد وقت إبعاد الهاتف الليلة والتزم به.'],
+['خطط «إذا–فإن»','القرار المسبق أقوى من القرار في لحظة الذروة: «إذا شعرت بالرغبة في السرير فسأقوم وأغسل وجهي».','اكتب خطة واحدة لأخطر موقف عندك.'],
+['البدائل الجاهزة','العقل في الذروة يعجز عن الابتكار، فجهّز مسبقاً بدائل بسيطة: مشي، ماء بارد، اتصال، تمرين.','اكتب خمسة بدائل في الإعدادات.'],
+['الدعم والمسؤولية','الأسرار تغذّي العادة. شخص واحد تثق به قد يغيّر مسارك، فاتفق معه على كلمة تقولها وقت الضعف.','اختر شخصاً واحداً وأخبره أنك تحتاج دعمه.'],
+["الملل", "الملل شعور يبحث عن تنبيه سريع، والعادة أسرع علاج يعرفه عقلك. تعلّم أن تتحمّل الملل دقائق قبل أن تملأه بشيء نافع.", "جهّز قائمة من 5 أنشطة تصلح للملل."],
+["الوحدة والعزلة", "الوحدة من أقوى المحفزات الداخلية. الاتصال البشري البسيط يخفف الحاجة إلى الهروب.", "تواصل اليوم مع شخص واحد ولو برسالة قصيرة."],
+["الذنب والمسؤولية", "الذنب المؤلم يدفع إلى الهروب نحو العادة نفسها، أما المسؤولية فتقول: أخطأت وسأصلح. اختر المسؤولية.", "اكتب جملة مسؤولية بدل جملة جلد للذات.", "باب التوبة مفتوح، فانهض ولا تيأس."],
+["الأجهزة والبيئة", "تقليل الاحتكاك نحو الخير وزيادته نحو العادة يغيّر السلوك: كلما صعُب الوصول قلّ الاندفاع.", "أخرج الهاتف من غرفة النوم الليلة."],
+["التوتر", "التوتر غير المصرَّف يبحث عن مخرج سريع. اعتمد مخارج صحية: حركة، تنفس، كتابة، حديث.", "جرّب تنفساً بطيئاً لثلاث دقائق عند أول توتر."],
+["جسدك حليفك", "الحركة المنتظمة تخفض التوتر وتحسّن النوم والمزاج، وهذا يقلل الحاجة إلى الهروب.", "امشِ 15 دقيقة اليوم."],
+["اليقظة", "اليقظة أن تلاحظ ما يحدث داخلك دون أن تنقاد له. الملاحظة تفصل بين الرغبة وردّ فعلك.", "اجلس دقيقتين وراقب تنفسك وأفكارك دون حكم."],
+["التفكير بالعواقب", "في الذروة يتضخم المكسب القريب ويختفي الثمن البعيد. اجعل العاقبة حاضرة أمام عينيك.", "اكتب ما ستشعر به بعد ساعة من الاستسلام."],
+["قيمك وسبب بدايتك", "الدافع الأعمق ليس الخوف بل القيم: من تريد أن تكون؟ اربط تعافيك بها.", "اكتب ثلاث قيم تريد أن تعيش بها.", "اربط نيتك بمرضاة الله فتزداد ثباتاً."],
+["العادات الصباحية", "بداية اليوم تحدد نبرته. روتين صباحي بسيط يمنحك إحساس السيطرة مبكراً.", "حدّد ثلاث خطوات ثابتة تبدأ بها صباحك."],
+["المكافآت الذكية", "المكافأة الصغيرة بعد الإنجاز تعزز السلوك. اختر مكافآت صحية لا تعيدك إلى العادة.", "اكتب مكافأة لبلوغ أسبوع نظيف."],
+["القرارات الصغيرة", "الانتكاس يبدأ غالباً بقرارات صغيرة تبدو بريئة: تصفّح بلا هدف، سهر، ابتعاد عن الدعم. اكتشفها مبكراً.", "اذكر ثلاثة قرارات صغيرة سبقت زلّاتك."],
+["الكمال والكل أو لا شيء", "التفكير الكل-أو-لا-شيء يحوّل أي خطأ إلى انهيار. يُقاس التقدم بالاتجاه لا بالكمال.", "اكتب إنجازاً صغيراً اليوم حتى لو كان يوماً ضعيفاً."],
+["القلق والفراغ", "الفراغ غير المخطط مساحة للقلق والاندفاع. جدول بسيط للأوقات الحرجة يحميك.", "خطط لساعتين من وقتك الحرج بنشاط محدد."],
+["الهوية الجديدة", "كلما أكثرت من أفعال الشخص الذي تريد أن تكونه، تقوّت هويتك الجديدة وصار الثبات طبيعياً.", "اكتب جملة تبدأ بـ: أنا شخص…"],
+["الصبر وتوقعات الرحلة", "التعافي ليس خطاً مستقيماً، فيه صعود وهبوط. توقّع الأيام الصعبة حتى لا تفاجئك.", "اكتب ما ستفعله في أول يوم صعب.", "«إِنَّ اللَّهَ مَعَ الصَّابِرِينَ»."],
+["بعد الانتكاسة", "بعد الزلّة: لا تجلد نفسك، سجّلها بصدق وراجعها، وعُد إلى روتينك فوراً. أول 24 ساعة هي الأهم.", "اكتب خطوتين ستفعلهما خلال ساعة من أي زلّة."],
+["الامتنان والمعنى", "الامتنان يحوّل انتباهك مما ينقصك إلى ما تملك، ويخفف دافع الهروب.", "اكتب ثلاثة أشياء تشكر عليها اليوم.", "اشكر الله على نعمة العافية."],
+["متى تطلب مساعدة مختص", "اطلب المساعدة إذا تكررت الانتكاسات رغم المحاولة، أو رافقك اكتئاب أو قلق أو أفكار مؤذية، أو تضرّرت علاقاتك وعملك. طلب العون قوة وليس ضعفاً.", "اكتب اسم جهة أو شخص مختص يمكنك اللجوء إليه."],
+["خطة الاستمرار", "بعد 90 يوماً يبدأ اختبار الاستمرار. ضع خطة دائمة: روتين، ودعم، ومراجعة أسبوعية، وخطة للطوارئ.", "اكتب خطتك للأشهر الثلاثة القادمة في سطور."]];
+function lsn(){const un=Math.max(0,Math.min(LS.length-1,Math.floor((new Date(today())-new Date(S.chalStart))/864e5)));if(li<0||li>un)li=un;const l=LS[li];
+ return hd('درس اليوم',back)+`<div class="mu">الدرس ${li+1} من ${LS.length} · يُفتح درس جديد كل يوم</div><div class="cd" style="margin-top:8px"><h3 style="margin:0 0 8px">${l[0]}</h3><div style="line-height:1.9">${l[1]}</div>${l[3]&&S.theme!='general'?'<div class="mu" style="margin-top:8px">🤲 '+l[3]+'</div>':''}<div class="cd hl" style="margin-top:10px;margin-bottom:0">🎯 تمرين: ${l[2]}</div></div><div class="opts"><button onclick="li=Math.max(0,li-1);render()">السابق ›</button><button onclick="li=Math.min(${un},li+1);render()">‹ التالي</button></div>`}
+const NM=['حان الوقت لبدء انتصار جديد ⚔️🔥','يوم جديد ومعركة جديدة وأنت أقوى 💪🌅','ابدأ يومك بقرار الانتصار 🏆✨','كل صباح فرصة لتكتب فخرك 🛡️🔥','قمّتك اليوم قرار واحد: لا تتراجع ⚔️🌟'];
+const NE=['اقترب وقت الراحة، أبعد هاتفك وسجّل تقريرك 🌙🛡️','أنهِ يومك بانتصار: سجّل تقريرك ✅🌙','لا تسهر مع الهاتف، فالليل أخطر ساعاتك 🌙💪','سجّل تقرير اليوم قبل النوم، فاليوم غير المسجل صفر 📝🌙'];
+const NC={gold:'#f59e0b',green:'#22c55e',indigo:'#4f46e5',yellow:'#facc15'};
+async function schedDaily(){try{await ln('requestPermissions').catch(()=>{});await ln('cancel',{notifications:[{id:7101},{id:7102}]}).catch(()=>{});
+ await ln('createChannel',{id:'am',name:'تحفيز الصباح',importance:3}).catch(()=>{});await ln('createChannel',{id:'pm',name:'تذكير المساء',importance:3}).catch(()=>{});
+ const n=S.nt,r=a=>a[Math.floor(Math.random()*a.length)],L=[];
+ const add=(id,o,body,ch)=>{if(!o.on)return;const p=o.t.split(':').map(Number);L.push({id,title:'مجاهد',body,channelId:ch,iconColor:NC[o.c],schedule:{on:{hour:p[0],minute:p[1]},allowWhileIdle:true}})};
+ add(7101,n.am,'🌅 '+r(NM),'am');add(7102,n.pm,'🌙 '+r(NE),'pm');if(L.length)await ln('schedule',{notifications:L})}catch(e){}}
+const nrow=(k,l,cs)=>{const o=S.nt[k];return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center">${l}<button class="tg ${o.on?'':'off'}" onclick="S.nt.${k}.on=!S.nt.${k}.on;sv();schedDaily();render()"></button></div><div style="display:flex;gap:8px;margin-top:6px"><input type="time" value="${o.t}" onchange="S.nt.${k}.t=this.value;sv();schedDaily()" style="margin:0;flex:1">${cs.map(c=>`<button class="ch ${o.c==c[0]?'on':''}" style="border-color:${NC[c[0]]}" onclick="S.nt.${k}.c='${c[0]}';sv();schedDaily();render()">${c[1]}</button>`).join('')}</div></div>`};
+const tgr=(l,on,f)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0">${l}<button class="tg ${on?'':'off'}" onclick="${f}"></button></div>`;
+function tsm(k){S.sosm[k]=S.sosm[k]?0:1;sv();try{HasinNative.setSos(!!S.sosm.vol,!!S.sosm.pow)}catch(e){}render()}
+function tsec(){S.sec=!S.sec;sv();try{HasinNative.setSecure(!!S.sec)}catch(e){}render()}
+function msgV(){const m=(S.doc[5]||'').trim()||'لم تكتب رسالتك بعد. اكتبها من المفكرة ← الالتزام.';const al=(S.alt||'').split('\n').filter(x=>x.trim());
+ return `<div class="q" style="font-size:20px;line-height:1.8">${esc(m)}</div>`+(al.length?`<label class="mu">بدائلي</label>`+al.slice(0,5).map(x=>`<div class="n"><b>•</b><div>${esc(x)}</div></div>`).join(''):'')+`<div class="mu" style="text-align:center;margin-top:14px">أنت الآن أهدأ. أغلق (✕) لتسجّل الموجة 🌊</div>`}
+function insCard(){const D=Object.values(S.days).filter(x=>x.sleep||x.mood),avg=a=>Math.round(a.reduce((p,x)=>p+x.score,0)/a.length);
+ const ls=D.filter(x=>x.sleep&&x.sleep<6),hs=D.filter(x=>x.sleep&&x.sleep>=6),lm=D.filter(x=>x.mood&&x.mood<=2),hm=D.filter(x=>x.mood&&x.mood>=4),L=[];
+ if(ls.length>=3&&hs.length>=3)L.push('😴 نقاطك بعد نوم أقل من 6 ساعات: <b>'+avg(ls)+'</b> مقابل <b>'+avg(hs)+'</b> بعد نوم كافٍ.');
+ if(lm.length>=3&&hm.length>=3)L.push('🙂 نقاطك في الأيام ضعيفة المزاج: <b>'+avg(lm)+'</b> مقابل <b>'+avg(hm)+'</b> في الأيام الجيدة.');
+ return `<div class="cd"><b>أنماط النوم والمزاج</b><div class="mu" style="margin-top:6px;line-height:1.9">${L.length?L.join('<br>'):'سجّل المزاج والنوم في التقييم اليومي؛ تظهر الأنماط بعد 3 أيام على الأقل لكل مجموعة.'}</div></div>`}
+function medals(){const W=(S.urges||[]).filter(u=>u.a!=null&&u.b!=null&&u.a<=u.b);
+ const M=[['🌊','أول موجة','أكمل موجة وسجّل شدتها قبل وبعد',W.length>=1],['🌋','موجة عاتية','قاوم رغبة شدتها 9 فأكثر حتى هبطت',W.some(u=>u.b>=9&&u.a<u.b)],['🏄','عشر موجات','أكمل 10 موجات',W.length>=10],['🌙','موجة بعد منتصف الليل','انجُ من موجة بين 12 و4 فجراً',W.some(u=>u.h!=null&&u.h<4)]];
+ return `<label class="mu" style="margin-top:14px">أوسمة الصمود — ${rank()} (${Math.round(S.resil||0)})</label>`+M.map(m=>`<div class="ach ${m[3]?'on':''}"><i>${m[3]?m[0]:'🔒'}</i><div>${m[1]}<div class="mu">${m[2]}</div></div></div>`).join('')}
 function expData(){const t=JSON.stringify(S);$('bk').value=t;$('bk').select();try{navigator.clipboard.writeText(t).then(()=>alert('تم نسخ بياناتك. الصقها في ملاحظاتك أو أرسلها لنفسك.'),()=>alert('حدّد النص في الأعلى وانسخه يدوياً'))}catch(e){alert('حدّد النص في الأعلى وانسخه يدوياً')}}
 function impData(){try{const o=JSON.parse($('bk').value);if(!o||!o.days)throw 0;if(confirm('سيتم استبدال بياناتك الحالية بالنسخة الملصقة. متابعة؟')){S=Object.assign({},S,o);sv();location.reload()}}catch(e){alert('النص غير صالح')}}
 /* SOS */
-const TIPS=['غادر مكانك فوراً. اخرج من الغرفة.','خذ 10 أنفاس عميقة وببطء.','اشرب كوب ماء بارد ببطء.','اتصل بصديق أو اكتب في المفكرة الآن.','الموجة تأتي وتذهب خلال 15 دقيقة. انتظرها بإيمان.','تذكر سبب بدايتك للتعافي. افتح وثيقة الالتزام.','20 تمرين ضغط الآن. اجعل جسدك ينتصر.'];
-const QU=['الألم مؤقت .. والفخر يدوم.','لا تخسر معركة اليوم بسبب رغبة 5 دقائق.','الذي يصبر دقيقة واحدة، يربح حياة كاملة.','الانضباط = الحرية.','كل مرة تقاوم، يضعف العدو الذي بداخلك.'];
+const TIPS=[["الدقيقة الأولى: اقطع الشرارة", ["قل بصوت مسموع: «هذه موجة رغبة وستمرّ»، ولا تتخذ أي قرار الآن.", "اترك مكانك فوراً: اخرج من الغرفة إلى مكان فيه ضوء أو أشخاص.", "أبعد الهاتف أو الجهاز عنك وضعه في غرفة أخرى، أو أطفئ الشاشة تماماً.", "اغسل وجهك بماء بارد جداً، أو ضعه في وعاء ماء مثلج 15–30 ثانية (ويُنصح بتجنبه إذا كان عندك مشكلة في القلب).", "تنفّس ببطء: شهيق 4 ثوانٍ وزفير أطول من الشهيق، 10 مرات، أو افتح تبويب «تنفس».", "فعّل قاعدة التأجيل: قرّر ألا تفعل شيئاً لمدة 15 دقيقة، وشغّل مؤقتاً."]], ["ركوب الموجة: حتى 20–30 دقيقة", ["راقب الرغبة كأنك باحث: أين تشعر بها في جسدك؟ (حرارة، شدّ، نبض). تراها ترتفع ثم تبلغ ذروتها ثم تهبط.", "تأريض 5-4-3-2-1: سمِّ 5 أشياء ترى، 4 تلمسها، 3 تسمعها، 2 تشمها، وشيئاً تتذوقه.", "حرّك جسدك بقوة: 20 تمرين ضغط، أو اصعد الدرج، أو امشِ بسرعة 10 دقائق.", "اشرب كوب ماء بارد ببطء على رشفات.", "@توضأ وصلِّ ركعتين، أو اجلس مع الذكر والدعاء حتى تهدأ.", "اتصل بشخص تثق به أو أرسل له كلمة اتفقتما عليها مسبقاً مثل «أحتاجك الآن».", "اكتب في المفكرة ما تشعر به حرفياً لثلاث دقائق؛ فالمشاعر هي ما وراء الرغبة.", "اشغل يديك والتفكير بشيء ملموس: ترتيب، طبخ، تنظيف، رسم، أو لعبة بسيطة.", "افتح «الالتزام» واقرأ سبب تعافيك ورسالتك لنفسك في المستقبل."]], ["افحص السبب (HALT): هل أنت…", ["جائع؟ كُل شيئاً الآن، فالجوع يضعف التحكم.", "غاضب؟ أفرغ الغضب بالحركة أو الكتابة قبل أي قرار.", "وحيد؟ اذهب إلى مكان فيه ناس أو كلّم أحداً.", "متعب؟ نم أو استرخِ؛ كثير من الانتكاسات تأتي في السهر والإرهاق.", "ممل؟ الملل محفّز أيضاً، فاستعن بقائمة أنشطة بديلة جاهزة."]], ["بعد أن تهدأ الموجة", ["سجّل انتصارك في التقييم اليومي وكافئ نفسك؛ كل موجة تمرّ تُضعف العادة.", "اكتب خطة «إذا–فإن» مسبقاً: «إذا شعرت بالرغبة في [الموقف] فسأفعل [البديل]».", "خفّض المحفّزات: لا أجهزة في السرير أو الحمّام، واترك الهاتف في غرفة أخرى ليلاً، وفعّل الفلاتر.", "إذا تكررت الرغبة القهرية وأرهقتك، فاستشر مختصاً نفسياً؛ العلاج بالكلام فعّال ولا عيب في طلب العون."]]];
+const QU=["الألم مؤقت .. والفخر يدوم.", "لا تخسر معركة اليوم بسبب رغبة 5 دقائق.", "الذي يصبر دقيقة واحدة، يربح حياة كاملة.", "الانضباط = الحرية.", "كل مرة تقاوم، يضعف العدو الذي بداخلك.", "الرغبة موجة، لا تحاربها .. اركبها حتى تنكسر على الشاطئ.", "أنت لا تقاوم شيئاً فقط، أنت تبني الإنسان الذي ستكونه غداً.", "قرارك الآن يكتب أول سطر في صباح الغد.", "القوي ليس من لا تأتيه الرغبة، بل من لا تقوده.", "كل يوم نظيف لبنة في حصنك.", "لا تفاوض الرغبة، فهي بارعة في الإقناع.", "السقوط ليس النهاية، لكن البقاء على الأرض قرار.", "ما تتركه اليوم من أجل نفسك يعود إليك سكينةً غداً.", "لحظة الضعف تمرّ، وأثر القرار يبقى.", "قل لها: ليس الآن .. ثم دقيقة أخرى.", "النفوس تُعرف عند الاختبار، وهذه ساعتك.", "أنت أكبر من لحظة، وأقوى من عادة.", "كل نقطة تكسبها اليوم تحرّرك غداً.", "الندم يأتي بعد اللذة، والفخر يأتي بعد الصبر.", "تذكّر لماذا بدأت، فأنت لم تقطع كل هذا الطريق لتعود.", "عقلك يخدعك الآن، فذكّره أن الوعد وعدك.", "لا أحد يرى هذه المعركة، لكنك أنت من سيعيش نتيجتها.", "اصبر قليلاً، فالموجة تنحسر دائماً.", "تغيّر المكان تتغيّر الحالة، فقم الآن.", "غداً ستشكر نفسك على هذا القرار."];
+let qi=0;const qn=d=>{qi=(qi+d+QU.length)%QU.length;sosR()};
 const DH=['لا حول ولا قوة إلا بالله','سبحان الله وبحمده','أستغفر الله العظيم وأتوب إليه','حسبي الله ونعم الوكيل','اللهم إني أعوذ بك من الفتن ما ظهر منها وما بطن','لا إله إلا الله','يا حي يا قيوم برحمتك أستغيث'];
-function openSos(){$('sos').classList.add('on');sosR()}
-function closeSos(){$('sos').classList.remove('on');clearInterval(tm)}
-function sosR(){clearInterval(tm);const gen=S.theme=='general',T=[['tips','نصائح'],['quotes','اقتباسات']].concat(gen?[]:[['dhikr','الذكر']]).concat([['breath','تنفس']]);if(gen&&sosT=='dhikr')sosT='breath';
- let b='';if(sosT=='breath')b=`<div style="display:flex;flex-direction:column;align-items:center;margin-top:30px"><div id="bc" style="width:250px;height:250px;border-radius:50%;border:3px solid var(--ac);background:#f59e0b1a;transform:scale(.55);display:flex;align-items:center;justify-content:center"><span id="bn" style="font-size:44px;font-weight:800;color:var(--ac)"></span></div><h2 id="bt" style="color:var(--ac);margin:20px 0 6px">شهيق</h2><div class="mu" style="text-align:center">الموجة تأتي وتذهب. ابق هنا. أنت أقوى منها.</div></div>`;
- if(sosT=='dhikr')b=DH.map(x=>`<div class="q">${x}</div>`).join('');
- if(sosT=='quotes')b=QU.map(x=>`<div class="n"><span style="color:var(--ac)">🍃</span><div>${x}</div></div>`).join('');
- if(sosT=='tips')b=TIPS.map((x,i)=>`<div class="n"><b>${i+1}</b><div>${x}</div></div>`).join('');
- $('sos').innerHTML=`<div class="hd"><button onclick="closeSos()" style="text-align:right">✕</button><span>لحظة. تنفس.</span><span></span></div><div class="seg">${T.map(t=>`<button class="${sosT==t[0]?'on':''}" onclick="sosT='${t[0]}';sosR()">${t[1]}</button>`).join('')}</div>`+b;
+function openSos(){if(!cur)cur={t:Date.now(),b:null,trig:null};$('sos').classList.add('on');sosR()}
+function closeSos(){clearInterval(tm);if(aft){saveUrge(null);return}if(cur&&(cur.b!=null||cur.trig)){aft=true;showAfter();return}finishSos()}
+function finishSos(){aft=false;cur=null;$('sos').classList.remove('on')}
+function sosR(){clearInterval(tm);const gen=S.theme=='general',T=[['breath','تنفس'],['tips','نصائح'],['quotes','اقتباسات']].concat(gen?[]:[['dhikr','الذكر']]).concat([['msg','رسالتي']]);if(gen&&sosT=='dhikr')sosT='breath';
+ let b='';if(sosT=='breath')b=`<div style="display:flex;flex-direction:column;align-items:center;margin-top:30px"><div id="bc" style="width:250px;height:250px;border-radius:50%;border:3px solid var(--ac);background:#f59e0b1a;transform:scale(.55);display:flex;align-items:center;justify-content:center"><span id="bn" style="font-size:44px;font-weight:800;color:var(--ac)"></span></div><h2 id="bt" style="color:var(--ac);margin:20px 0 6px">شهيق</h2><div class="mu" style="text-align:center">الموجة تأتي وتذهب. ابق هنا. أنت أقوى منها.</div>${(S.plans&&S.plans[0])?`<div class="mu" style="text-align:center;margin-top:14px;color:var(--ac)">📌 خطتك: ${esc(S.plans[0].t)}</div>`:''}</div>`;
+ if(sosT=='msg')b=msgV();if(sosT=='dhikr')b=DH.map(x=>`<div class="q">${x}</div>`).join('');
+ if(sosT=='quotes')b=`<div style="display:flex;align-items:center;gap:6px;min-height:58vh"><button class="ar" onclick="qn(-1)">›</button><div class="qbig">${QU[qi]}</div><button class="ar" onclick="qn(1)">‹</button></div><div class="mu" style="text-align:center">${qi+1} / ${QU.length}</div>`;
+ if(sosT=='tips'){let c=0;b=((S.plans&&S.plans.length)?`<label class="mu" style="margin-top:12px;color:var(--ac)">📌 خططك من مراجعاتك</label>`+S.plans.slice(0,3).map(p=>`<div class="n"><b>★</b><div>${esc(p.t)}</div></div>`).join(''):'')+TIPS.map(g=>`<label class="mu" style="margin-top:12px;color:var(--ac)">${g[0]}</label>`+g[1].filter(x=>!(gen&&x[0]=='@')).map(x=>`<div class="n"><b>${++c}</b><div>${x[0]=='@'?x.slice(1):x}</div></div>`).join('')).join('')}
+ $('sos').innerHTML=`<div class="hd"><button onclick="closeSos()" style="text-align:right">✕</button><span>لحظة. تنفس.</span><span></span></div><div id="ub"></div><div class="seg">${T.map(t=>`<button class="${sosT==t[0]?'on':''}" onclick="sosT='${t[0]}';sosR()">${t[1]}</button>`).join('')}</div>`+b;ubR();
  if(sosT=='breath'){const P=[['شهيق',5,1],['احتفظ',7,1],['زفير',8,.55]];let i=0,left=0;const c0=$('bc');c0.style.transform='scale(.55)';void c0.offsetWidth;
  const tick=()=>{const c=$('bc');if(!c)return;if(left<=0){const p=P[i];left=p[1];$('bt').textContent=p[0];c.style.transition='transform '+(p[0]=='احتفظ'?0:p[1])+'s ease-in-out';c.style.transform='scale('+p[2]+')';i=(i+1)%3}$('bn').textContent=left;left--};
  tick();tm=setInterval(tick,1000)}}
@@ -197,6 +317,71 @@ function checkWarn(){if(warned)return;warned=true;
  let n=5;const t=setInterval(()=>{n--;const i=$('wi'),r=$('wr');if(n>0){i.textContent='تجاهل ('+n+')';r.textContent='تسجيل ('+n+')'}else{clearInterval(t);i.textContent='تجاهل';r.textContent='تسجيل';i.disabled=r.disabled=false;i.style.opacity=r.style.opacity=1}},1000);
  $('wi').onclick=()=>w.remove();
  $('wr').onclick=()=>{w.remove();V='eval';msgT='';pick(k);scrollTo(0,0)}}
+
+/* ===== سجل الرغبة / مراجعة الزلّة / تحليل المحفزات / تنبيهات ===== */
+const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const TR=['وحدة','ملل','توتر','تعب/سهر','جوع','غضب','جهاز/سوشيال','أخرى'];
+const hh=h=>String(h).padStart(2,'0')+':00';
+function ubR(){const e=$('ub');if(!e||!cur)return;
+ e.innerHTML=`<div class="cd" style="padding:8px;margin-bottom:8px"><div class="mu" style="margin-bottom:4px">شدة رغبتك الآن (اختياري) — وسجّل المحفّز:</div><div class="scroll" style="margin:0 0 4px">${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<button class="ch ${cur.b===i?'on':''}" style="padding:6px 10px" onclick="cur.b=${i};ubR()">${i}</button>`).join('')}</div><div class="scroll" style="margin:0">${TR.map(t=>`<button class="ch ${cur.trig==t?'on':''}" style="padding:6px 10px" onclick="cur.trig='${t}';ubR()">${t}</button>`).join('')}</div></div>`}
+function showAfter(){const m=Math.max(1,Math.round((Date.now()-cur.t)/60000));
+ $('sos').innerHTML=`<div class="hd"><button onclick="saveUrge(null)" style="text-align:right">✕</button><span>كيف حال الموجة الآن؟</span><span></span></div><div class="cd hl"><div class="mu">مرّت ${m} دقيقة${cur.b!=null?' — بدأت بشدة '+cur.b:''}</div><div style="margin-top:6px">كم شدة الرغبة الآن؟</div></div><div class="scroll" style="flex-wrap:wrap">${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<button class="ch" style="padding:10px 14px" onclick="saveUrge(${i})">${i}</button>`).join('')}</div><button class="row" style="justify-content:center" onclick="saveUrge(null)">تخطّي</button>`}
+function saveUrge(a){if(!cur){finishSos();return}
+ const m=Math.max(1,Math.round((Date.now()-cur.t)/60000)),dt=new Date(cur.t);
+ (S.urges=S.urges||[]).push({t:cur.t,d:fd(dt),h:dt.getHours(),b:cur.b,a:a,trig:cur.trig,m});rsl(cur,a,m);sv();
+ const b=cur.b;finishSos();
+ if(a!=null&&b!=null)toast(a<b?`🌊 هبطت الموجة من ${b} إلى ${a} خلال ${m} د. أحسنت!`:`سجّلنا موجتك (${b}→${a}). مرّت ${m} دقيقة وأنت ثابت.`);else toast('تم تسجيل رغبتك. أحسنت على الصمود 🛡️')}
+function newRv(){return{trig:'',h:new Date().getHours(),before:'',feel:'',change:''}}
+function openRev(k){revD=k;const r=(S.reviews||{})[k];rv=r?Object.assign(newRv(),r):newRv();go('review')}
+function reviewV(){if(!rv)rv=newRv();
+ return hd('مراجعة الزلّة',['‹',"go('home')"])+`<div class="cd hl" style="font-size:14px">الزلّة معلومة مفيدة وليست حكماً عليك. نفهم ما حدث لنغيّر الخطة ونكمل.</div>
+ <label>ما الذي كنتَ تفعله أو تشعر به قبلها؟</label><textarea oninput="rv.before=this.value">${esc(rv.before)}</textarea>
+ <label>السبب الأقرب (المحفّز)</label><div class="scroll" style="flex-wrap:wrap">${TR.map(t=>`<button class="ch ${rv.trig==t?'on':''}" onclick="rv.trig='${t}';render()">${t}</button>`).join('')}</div>
+ <label>في أي ساعة تقريباً؟</label><select onchange="rv.h=+this.value">${Array.from({length:24},(_,h)=>`<option value="${h}" ${rv.h==h?'selected':''}>${hh(h)}</option>`).join('')}</select>
+ <label>ماذا شعرتَ قبلها وبعدها؟</label><textarea oninput="rv.feel=this.value">${esc(rv.feel)}</textarea>
+ <label>ما الذي سأغيّره المرة القادمة؟ (يظهر كخطة في SOS)</label><textarea oninput="rv.change=this.value">${esc(rv.change)}</textarea>
+ <button class="pr" onclick="saveRev()">حفظ المراجعة</button><button class="row" style="justify-content:center;margin-top:10px" onclick="go('home')">تخطّي الآن</button>`}
+function saveRev(){(S.reviews=S.reviews||{})[revD]=Object.assign({},rv,{d:revD});
+ if(rv.change.trim()){S.plans=S.plans||[];S.plans=S.plans.filter(p=>p.d!=revD);S.plans.unshift({d:revD,t:rv.change.trim()});S.plans=S.plans.slice(0,10)}
+ sv();schedRisk();toast('تم حفظ المراجعة. شكراً لصدقك مع نفسك 🤍');go('home')}
+function trigV(){
+ const U=S.urges||[],R=Object.values(S.reviews||{});
+ const evs=U.map(u=>({h:u.h,trig:u.trig})).concat(R.map(r=>({h:r.h,trig:r.trig})));
+ const hrs=Array(24).fill(0),tc={};
+ evs.forEach(e=>{if(e.h!=null&&e.h>=0)hrs[e.h]++;if(e.trig)tc[e.trig]=(tc[e.trig]||0)+1});
+ const dr=U.filter(u=>u.b!=null&&u.a!=null).map(u=>u.b-u.a),avgDrop=dr.length?(dr.reduce((a,b)=>a+b,0)/dr.length).toFixed(1):'-';
+ const longest=U.length?Math.max(...U.map(u=>u.m||0)):0,mx=Math.max(1,...hrs);
+ const top=hrs.map((c,h)=>[h,c]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const tr=Object.entries(tc).sort((a,b)=>b[1]-a[1]),tmax=tr.length?tr[0][1]:1;
+ const rk=S.risk||{on:false,times:[]};
+ return hd('تحليل المحفزات',back)+wkCard()+insCard()+`<div class="st"><div><b>${longest}</b><span class="mu">أطول موجة (د)</span></div><div><b>${avgDrop}</b><span class="mu">متوسط هبوط الشدة</span></div><div><b>${U.length}</b><span class="mu">رغبات سجّلتها</span></div></div>`+
+ (evs.length?`<div class="cd"><b>⏰ أوقات خطرك</b><div class="mu" style="margin:4px 0 8px">${top.length?'الأعلى: '+top.map(x=>hh(x[0])+' ('+x[1]+')').join(' ، '):''} — من رغباتك المسجّلة و${R.length} مراجعة زلّة</div><div style="display:flex;align-items:flex-end;gap:2px;height:90px" dir="ltr">${hrs.map(c=>`<div style="flex:1;height:${c?Math.max(10,c/mx*100):2}%;background:${c?'var(--ac)':'var(--bd)'};border-radius:3px"></div>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mu)" dir="ltr"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div></div>
+ <div class="cd"><b>🎯 أكثر محفّزاتك</b>${tr.length?tr.map(x=>`<div style="margin-top:8px"><div style="display:flex;justify-content:space-between"><span>${esc(x[0])}</span><span class="mu">${x[1]}</span></div><div style="height:8px;background:var(--bd);border-radius:4px"><div style="height:8px;width:${x[1]/tmax*100}%;background:var(--ac);border-radius:4px"></div></div></div>`).join(''):'<div class="mu">اختر محفّزاً عند تسجيل رغبتك في SOS أو في مراجعة الزلّة.</div>'}</div>`
+ :`<div class="cd mu" style="text-align:center">ستظهر أنماطك هنا بعد أن تسجّل رغباتك من شاشة SOS (شدة قبل وبعد + المحفّز)، وتراجع زلّاتك بدون جلد للذات.</div>`)+
+ `<div class="cd"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔔 تنبيهات أوقات الخطر</b><button class="tg ${rk.on?'':'off'}" onclick="toggleRisk()"></button></div><div class="mu" style="margin:6px 0">ينبّهك التطبيق قبل كل وقت بـ15 دقيقة ويذكّرك بخطتك. (اضغط الوقت لحذفه)</div><div class="scroll" style="flex-wrap:wrap">${(rk.times||[]).map((t,i)=>`<button class="ch on" onclick="rmRisk(${i})">${t} ✕</button>`).join('')||'<span class="mu">لا أوقات مضافة</span>'}</div><div style="display:flex;gap:8px;margin-top:6px"><input type="time" id="rt" value="23:00" style="flex:1;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:10px;font:inherit"><button class="ch on" onclick="addRisk()">إضافة</button></div><button class="row" style="justify-content:center;margin:10px 0 0" onclick="sugRisk()">✨ اقترح من بياناتي</button></div>
+ `+(U.length?`<label class="mu">آخر الرغبات</label>`+U.slice(-6).reverse().map(u=>`<div class="cd" style="padding:10px"><span class="mu">${u.d} ${hh(u.h)}</span> — ${esc(u.trig||'بدون محفّز')} · ${u.b!=null?u.b:'؟'} ← ${u.a!=null?u.a:'؟'} · ${u.m} د</div>`).join(''):'')}
+function ln(m,o){const C=window.Capacitor;if(!C)return Promise.reject('no');const P=C.Plugins&&C.Plugins.LocalNotifications;if(P&&P[m])return P[m](o);return C.nativePromise('LocalNotifications',m,o||{})}
+async function schedRisk(){try{
+ await ln('cancel',{notifications:Array.from({length:12},(_,i)=>({id:7000+i}))}).catch(()=>{});
+ const rk=S.risk;if(!rk||!rk.on||!rk.times.length)return;
+ await ln('createChannel',{id:'risk',name:'أوقات الخطر',description:'تنبيه قبل أوقات خطرك',importance:4,visibility:1,vibration:true}).catch(()=>{});
+ const pl=(S.plans||[])[0];
+ const notifications=rk.times.slice(0,12).map((t,i)=>{const [h,m]=t.split(':').map(Number);let mm=h*60+m-15;if(mm<0)mm+=1440;
+  return{id:7000+i,title:'مجاهد 🛡️ اقترب وقتك الحرج',body:pl?'خطتك: '+pl.t:'ابتعد عن الجهاز، اخرج من مكانك، واشرب ماءً بارداً. أنت أقوى منها.',channelId:'risk',smallIcon:'ic_stat_icon_config_sample',schedule:{on:{hour:Math.floor(mm/60),minute:mm%60},allowWhileIdle:true}}});
+ await ln('schedule',{notifications})}catch(e){}}
+async function toggleRisk(){const rk=S.risk=S.risk||{on:false,times:[]};
+ if(!rk.on){try{const p=await ln('requestPermissions');if(p&&p.display&&p.display!=='granted'){alert('فعّل إذن الإشعارات للتطبيق من إعدادات الهاتف ثم أعد المحاولة');return}}catch(e){alert('التنبيهات متاحة في تطبيق الأندرويد فقط');return}rk.on=true}else rk.on=false;
+ sv();await schedRisk();render()}
+function addRisk(){const v=($('rt')||{}).value;if(!v)return;const rk=S.risk=S.risk||{on:false,times:[]};if(!rk.times.includes(v)&&rk.times.length<8)rk.times.push(v);rk.times.sort();sv();schedRisk();render()}
+function rmRisk(i){S.risk.times.splice(i,1);sv();schedRisk();render()}
+function sugRisk(){const U=S.urges||[],R=Object.values(S.reviews||{}),hrs=Array(24).fill(0);let n=0;
+ U.concat(R).forEach(e=>{if(e.h!=null&&e.h>=0){hrs[e.h]++;n++}});
+ if(n<3){alert('نحتاج 3 أحداث على الأقل (رغبات مسجّلة أو مراجعات زلّة) لاقتراح أوقاتك.');return}
+ const rk=S.risk=S.risk||{on:false,times:[]};
+ hrs.map((c,h)=>[h,c]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(x=>{const t=hh(x[0]);if(!rk.times.includes(t)&&rk.times.length<8)rk.times.push(t)});
+ rk.times.sort();sv();schedRisk();render()}
+try{const P=window.Capacitor.Plugins.LocalNotifications;if(P&&P.addListener)P.addListener('localNotificationActionPerformed',()=>window.hasinSOS())}catch(e){}
+setTimeout(()=>{if(S.risk&&S.risk.on)schedRisk()},2500);setTimeout(schedDaily,1500);setTimeout(()=>{try{HasinNative.setSos(!!S.sosm.vol,!!S.sosm.pow);HasinNative.setSecure(!!S.sec)}catch(e){}},900);
 let lastBack=0;
 function toast(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:20px;z-index:40;font-size:14px';document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
 function onBack(){
