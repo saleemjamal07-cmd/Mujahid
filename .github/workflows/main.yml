@@ -611,16 +611,14 @@ jobs:
           if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; fi
       - run: npx cap sync android
       
+      
       - name: Set app version
         run: |
-          python3 - <<'PY'
-          import re
-          p = 'android/app/build.gradle'
-          s = open(p).read()
-          s = re.sub(r'versionCode\s+\d+', 'versionCode ${{ github.run_number }}', s)
-          s = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.${{ github.run_number }}"', s)
-          open(p, 'w').write(s)
-          PY
+          FILE=android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" "$FILE"
+          sed -i 's/versionName "[^"]*"/versionName "1.${{ github.run_number }}"/' "$FILE"
+          grep -E 'versionCode|versionName' "$FILE"
+
 
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - name: Print signing fingerprint
