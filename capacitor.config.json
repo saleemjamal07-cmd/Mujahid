@@ -1,6 +1,6 @@
 {
-  "appId": "com.hasin.app",
-  "appName": "مجاهد",
-  "webDir": "www",
-  "backgroundColor": "#0d0d0d"
+- name: Set app version
+  run: |
+    sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+    sed -i 's/versionName "1.0"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle
 }
