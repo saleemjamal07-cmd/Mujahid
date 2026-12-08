@@ -27,6 +27,7 @@ jobs:
           package com.hasin.app;
 
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.net.Uri;
           import android.os.Bundle;
           import android.provider.Settings;
@@ -228,6 +229,18 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public String diag() {
+                      SharedPreferences p = getSharedPreferences("hasin", 0);
+                      boolean en = false;
+                      try {
+                          String s = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                          en = s != null && s.contains(getPackageName() + "/");
+                      } catch (Exception e) {
+                      }
+                      return "{\"en\":" + en + ",\"svc\":" + p.getLong("svc", 0) + ",\"key\":" + p.getLong("lastKey", 0) + ",\"now\":" + System.currentTimeMillis() + "}";
+                  }
+
+                  @JavascriptInterface
                   public void setSos(boolean vol, boolean pow, String mode, double pause) {
                       getSharedPreferences("hasin", 0).edit().putBoolean("vol", vol).putBoolean("pow", pow).putString("vm", mode).putLong("pause", (long) pause).apply();
                   }
@@ -336,6 +349,7 @@ jobs:
               @Override
               protected void onServiceConnected() {
                   super.onServiceConnected();
+                  getSharedPreferences("hasin", 0).edit().putLong("svc", System.currentTimeMillis()).apply();
                   rcv = new BroadcastReceiver() {
                       @Override
                       public void onReceive(Context c, Intent i) {
@@ -380,6 +394,10 @@ jobs:
 
               @Override
               protected boolean onKeyEvent(KeyEvent event) {
+                  int kc = event.getKeyCode();
+                  if (kc == KeyEvent.KEYCODE_VOLUME_UP || kc == KeyEvent.KEYCODE_VOLUME_DOWN) {
+                      getSharedPreferences("hasin", 0).edit().putLong("lastKey", System.currentTimeMillis()).apply();
+                  }
                   keys.handle(event);
                   return false;
               }
@@ -592,12 +610,19 @@ jobs:
           mkdir -p ~/.android
           if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; fi
       - run: npx cap sync android
+      - run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - name: Print signing fingerprint
+        run: |
+          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk > cert.txt || true
+          FP=$(grep -i 'SHA256' cert.txt | head -1 | sed 's/^ *//')
+          echo "Signing fingerprint: $FP" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'بصمة توقيع mujahid.apk (يجب أن تتطابق في كل إصدار حتى يُثبَّت التحديث فوق القديم):\n%s\n' "$FP" > relbody.txt
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk mujahid.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: مجاهد - أحدث إصدار
-          body: حمّل ملف mujahid.apk وثبّته على هاتفك (فعّل التثبيت من مصادر غير معروفة).
+          body_path: relbody.txt
           files: mujahid.apk
           make_latest: true
