@@ -229,6 +229,15 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public String ver() {
+                      try {
+                          return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                      } catch (Exception e) {
+                          return "";
+                      }
+                  }
+
+                  @JavascriptInterface
                   public String diag() {
                       SharedPreferences p = getSharedPreferences("hasin", 0);
                       boolean en = false;
@@ -608,18 +617,23 @@ jobs:
           KS: ${{ secrets.KEYSTORE_B64 }}
         run: |
           mkdir -p ~/.android
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; fi
+          if [ -z "$KS" ]; then
+            echo "::error::KEYSTORE_B64 is missing or empty. Add it in Settings > Secrets and variables > Actions > Repository secrets (name must be exactly KEYSTORE_B64, 3556 characters, starts with MIIK)."
+            exit 1
+          fi
+          echo "$KS" | tr -d ' \r\n' | base64 -d > ~/.android/debug.keystore
+          FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//')
+          echo "Keystore fingerprint: $FP"
+          EXPECTED="5A:61:A8:51:CA:A4:B8:39:0E:24:D0:3B:0C:A8:BC:A0:96:1D:80:14:5D:E5:A5:5F:C7:2F:21:EF:80:EC:7E:A7"
+          if [ "$FP" != "$EXPECTED" ]; then
+            echo "::error::The signing key in KEYSTORE_B64 is not the expected one (got: $FP). Re-paste keystore_secret.txt exactly."
+            exit 1
+          fi
       - run: npx cap sync android
-      
-      
-      - name: Set app version
-        run: |
-          FILE=android/app/build.gradle
-          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" "$FILE"
-          sed -i 's/versionName "[^"]*"/versionName "1.${{ github.run_number }}"/' "$FILE"
-          grep -E 'versionCode|versionName' "$FILE"
-
-
+      - run: |
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - name: Print signing fingerprint
         run: |
