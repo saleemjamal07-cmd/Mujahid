@@ -102,7 +102,7 @@ return `<svg width="170" height="215" viewBox="0 0 120 140"><defs><clipPath id="
 const CFG=[0,{n:10,avg:70,min:0,w:20,b:0,r:99},{n:30,avg:80,min:60,w:50,b:20,r:3},{n:20,avg:85,min:70,w:30,b:70,r:1}];
 const total=()=>Object.values(S.days).reduce((a,x)=>a+x.score+(x.bonus||0),0);
 const nxt=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+1);return fd(d)};
-function dl(f){const ks=Object.keys(S.days).sort();if(!ks.length)return[];const e=(S.days[today()]||f)?today():prev(today());const o=[];let d=ks[0],i=0;while(d<=e&&i++<2000){o.push([d,S.days[d]||{score:0,rel:false,missing:true}]);d=nxt(d)}return o}
+function dl(f){const ks=Object.keys(S.days).sort(),st0=[ks[0],S.chalStart].filter(Boolean).sort()[0];if(!st0)return[];const e=(S.days[today()]||f)?today():prev(today());const o=[];let d=st0,i=0;while(d<=e&&i++<2000){o.push([d,S.days[d]||{score:0,rel:false,missing:true}]);d=nxt(d)}return o}
 const missing=()=>dl().filter(x=>x[1].missing).map(x=>x[0]);
 function pick(k){evd=k;const t=S.days[k];ev=t?{rel:t.rel?1:0,a:t.a.slice(),mood:t.mood,sleep:t.sleep}:{rel:null,a:[0,0,0,0]};render()}
 function missStrip(){const m=missing();if(!m.length)return'';return `<label style="margin-top:18px">أيام غير مسجلة</label><div class="mu" style="margin-bottom:6px">تُحسب بصفر نقاط حتى تسجّلها — اضغط على اليوم لتقييمه</div><div class="scroll">${m.map(d=>`<button class="ch ${evd==d?'on':''}" onclick="pick('${d}');scrollTo(0,0)">${d}</button>`).join('')}</div>`}
@@ -124,7 +124,7 @@ const avg7=()=>{const k=dl(true).slice(-7);return k.length?Math.round(k.reduce((
 const ttl=s=>s>=80?'انتصار ساحق':s>=50?'معركة ناجحة':s>=30?'معركة متوسطة':'يوم صعب';
 const hd=(t,l,r)=>`<div class="hd"><button onclick="${r?r[1]:''}">${r?r[0]:''}</button><span>${t}</span><button onclick="${l[1]}">${l[0]}</button></div>`;
 const back=['‹',"go('home')"];
-function go(v){V=v;if(v=='eval'){msgT='';pick(today())}render();window.scrollTo(0,0)}
+function go(v){V=v;if(v=='chal')cdate='';if(v=='eval'){msgT='';pick(today())}render();window.scrollTo(0,0)}
 function render(){
  document.documentElement.dataset.t=S.dark?'dark':'light';document.documentElement.style.setProperty('--ac',S.color);
  const tabs=[['home','🏠','الرئيسية'],['eval','🛡','التقييم اليومي'],['journal','📖','المفكرة'],['chart','📊','الرسم البياني'],['ach','🏆','الإنجازات']];
@@ -162,17 +162,25 @@ function brain(){return hd('التعفن الدماغي',back)+`<div class="cd h
  `<textarea placeholder="أضف ملاحظة" oninput="br.note=this.value">${br.note}</textarea><button class="pr" onclick="S.brain[today()]=Object.assign({},br);sv();render()">💾 حفظ السجل</button><label style="margin-top:16px;color:var(--mu)">اخر السجلات</label>`+
  (Object.keys(S.brain).length?Object.keys(S.brain).sort().reverse().slice(0,7).map(d=>`<div class="cd"><span class="mu">${d}</span> — تركيز <b style="color:var(--ac)">${S.brain[d].f}</b> ${S.brain[d].note||''}</div>`).join(''):'<div class="mu" style="text-align:center">لا توجد بيانات بعد</div>')}
 const CH=[['🧊','دش بارد 30 ثانية'],['🚶','مشي 30 دقيقة'],['💪','20 تمرين ضغط'],['📖','اقرأ 10 صفحات'],['🌙','صفحة من القرآن'],['✍','اكتب 3 سطور'],['🍃','5 دقائق تأمل'],['📵','لا فيديوهات قصيرة'],['☀','لا سوشيال صباحاً'],['⚡','60د عمل عميق']];
-function chal(){if(S.chal.d!=today())S.chal={d:today(),x:[]};const gen=S.theme=='general';
- const it=i=>(gen&&i==4)?'':`<button class="row" onclick="tgC(${i})"><i>${lab(i)[0]}</i><div>${lab(i)[1]}</div><span class="dot ${S.chal.x.includes(i)?'on':''}"></span></button>`;
- return chHd()+`<div class="cd hl"><div class="big">${S.chal.x.length}/10</div><div class="mu">اليوم</div></div><div class="mu" style="text-align:center;margin-bottom:10px">⚠️ إلزامي: أنجز ${chNeed(calc().st)} من ${chMax()} على الأقل لتُحتسب نقاط يومك كاملة في مرحلتك الحالية، وإلا تُخفَّض نقاطه بنسبة ما أنجزته من المطلوب.</div><label class="mu">تطوير الذات</label>`+[0,1,2,3,4,5,6].map(it).join('')+`<label class="mu">مكافحة التعفن الدماغي</label>`+[7,8,9].map(it).join('')}
+function chal(){chArchive();const d=cD(),gen=S.theme=='general',past=d!=today(),ids=chIds(d);
+ const it=i=>(gen&&i==4)?'':`<button class="row" onclick="tgC(${i})"><i>${lab(i)[0]}</i><div>${lab(i)[1]}</div><span class="dot ${ids.includes(i)?'on':''}"></span></button>`;
+ const miss=chMissing();
+ return chHd()+(past?`<div class="cd" style="border-color:var(--ac)"><b>تسجيل تحديات يوم ${d}</b><div class="opts" style="margin:8px 0 0"><button onclick="cdate='';render()">تم، رجوع لتحديات اليوم</button>${chRec(d)?'':'<button onclick="chSaveEmpty()">حفظ بدون تحديات</button>'}</div></div>`:'')+`<div class="cd hl"><div class="big">${ids.length}/${chMax()}</div><div class="mu">${past?'يوم '+d:'اليوم'}</div></div><div class="mu" style="text-align:center;margin-bottom:10px">⚠️ إلزامي: أنجز ${chNeed(calc().st)} من ${chMax()} على الأقل لتُحتسب نقاط يومك كاملة في مرحلتك الحالية، وإلا تُخفَّض نقاطه بنسبة ما أنجزته من المطلوب.</div><label class="mu">تطوير الذات</label>`+[0,1,2,3,4,5,6].map(it).join('')+`<label class="mu">مكافحة التعفن الدماغي</label>`+[7,8,9].map(it).join('')+(miss.length?`<label class="mu" style="margin-top:14px">أيام لم تُسجَّل تحدياتها</label><div class="scroll">${miss.map(x=>`<button class="ch ${cdate==x?'on':''}" onclick="cdate='${x}';render();scrollTo(0,0)">${x}</button>`).join('')}</div>`:'')}
 const CP=[0,.5,.7,.9];
 const chMax=()=>S.theme=='general'?9:10;
 const chNeed=st=>Math.max(1,Math.ceil(chMax()*CP[Math.min(st,3)]));
-const chDone=d=>(d==today()&&S.chal.d==d)?S.chal.x.length:((S.chalH||{})[d]||0);
+let cdate='';
+const cD=()=>cdate||today();
+const chIds=d=>S.chal.d==d?S.chal.x:((S.chalD||{})[d]||[]);
+const chDone=d=>{const L=(S.chalD||{})[d];return S.chal.d==d?S.chal.x.length:(L?L.length:((S.chalH||{})[d]||0))};
+const chRec=d=>S.chal.d==d||!!(S.chalD&&S.chalD[d])||(S.chalH&&S.chalH[d]!==undefined);
+function chArchive(){if(S.chal.d&&S.chal.d!=today()){(S.chalD=S.chalD||{})[S.chal.d]=S.chal.x.slice();(S.chalH=S.chalH||{})[S.chal.d]=S.chal.x.length;S.chal={d:today(),x:[]};sv()}else if(!S.chal.d){S.chal={d:today(),x:[]}}}
+function chMissing(){const o=[];let d=S.chalStart,e=prev(today()),i=0;while(d&&d<=e&&i++<400){if(!chRec(d))o.push(d);d=nxt(d)}return o.slice(-30)}
+function chSaveEmpty(){(S.chalD=S.chalD||{})[cdate]=S.chalD[cdate]||[];(S.chalH=S.chalH||{})[cdate]=S.chalD[cdate].length;sv();cdate='';render()}
 const chF=(d,p)=>{if(!S.chalStart||d<S.chalStart)return 1;return Math.min(1,chDone(d)/Math.max(1,Math.ceil(chMax()*p)))};
 const lab=i=>(i==3&&S.theme=='islamic')?['🕌','أداء الصلوات الخمس']:CH[i];
-function tgC(i){const x=S.chal.x,j=x.indexOf(i);j<0?x.push(i):x.splice(j,1);(S.chalH=S.chalH||{})[today()]=x.length;sv();render()}
-function devPct(){const mx=S.theme=='general'?9:10;let t=0,d=today();for(let i=0;i<7;i++){t+=(d==today()&&S.chal.d==d)?S.chal.x.length:((S.chalH||{})[d]||0);d=prev(d)}return Math.min(100,Math.round(t/(mx*7)*100))}
+function tgC(i){chArchive();const d=cD();let x;if(d==today()){x=S.chal.x}else{S.chalD=S.chalD||{};x=S.chalD[d]=S.chalD[d]||[]}const j=x.indexOf(i);j<0?x.push(i):x.splice(j,1);(S.chalH=S.chalH||{})[d]=x.length;sv();render()}
+function devPct(){const mx=S.theme=='general'?9:10;let t=0,d=today();for(let i=0;i<7;i++){t+=chDone(d);d=prev(d)}return Math.min(100,Math.round(t/(mx*7)*100))}
 function chHd(){return `<div class="hd" style="grid-template-columns:78px 1fr 78px"><div title="تطوير الذات آخر 7 أيام" style="display:flex;align-items:center;gap:4px;color:#e6b422;font-weight:800;font-size:14px;white-space:nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e6b422" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>${devPct()}%</div><span>التحديات</span><button onclick="go('home')" style="text-align:left">‹</button></div>`}
 const DOC=['السبب الذي دفعني للتعافي','إيجابيات التعافي','سلبيات العادة','المخاوف من الانتكاسة','الرد على المخاوف','رسالة لنفسي في المستقبل'];
 function journal(){return hd('المفكرة',['','']) +`<div class="seg"><button class="${S.tab=='note'?'on':''}" onclick="S.tab='note';render()">المفكرة</button><button class="${S.tab=='doc'?'on':''}" onclick="S.tab='doc';render()">الالتزام</button></div>`+
@@ -221,7 +229,9 @@ function set(){return hd('الإعدادات',['✕',"go('home')"])+`<label>ال
  <div class="cd"><b>اختبار الاختصار</b><div class="mu" style="margin:6px 0;line-height:1.8">${esc(dgT||'اضغط «فحص»، ثم اضغط زرّي الصوت، وارجع واضغط «فحص» مرة أخرى.')}</div><button class="ch on" onclick="runDiag()">فحص</button></div>
  <label>بدائلي الجاهزة (سطر لكل بديل)</label><textarea oninput="S.alt=this.value;sv()">${esc(S.alt||'')}</textarea>
  <div class="cd">${tgr('إخفاء المحتوى ومنع لقطات الشاشة',S.sec,"tsec()")}</div>
+ <div class="mu" style="text-align:center;margin:14px 0 6px">الإصدار ${appVer()}</div>
  <label>إعادة تعيين</label><button class="row" style="color:#ef4444;justify-content:center" onclick="if(confirm('حذف كل البيانات؟')){try{localStorage.removeItem('hasin2')}catch(e){}location.reload()}">🗑 حذف كل البيانات والبدء من جديد</button>`}
+function appVer(){try{return window.HasinNative.ver()}catch(e){return'نسخة الويب'}}
 function nat(f){try{window.HasinNative[f]()}catch(e){alert('هذه الميزة متاحة في تطبيق الأندرويد فقط')}}
 function accSt(){try{return window.HasinNative.isEnabled()?'✅ الاختصار مفعّل':'⚠️ الاختصار غير مفعّل'}catch(e){return'متاح في تطبيق الأندرويد'}}
 
@@ -351,14 +361,14 @@ function sosR(){clearInterval(tm);const gen=S.theme=='general',T=[['breath','ت�
  const tick=()=>{const c=$('bc');if(!c)return;if(left<=0){const p=P[i];left=p[1];$('bt').textContent=p[0];c.style.transition='transform '+(p[0]=='احتفظ'?0:p[1])+'s ease-in-out';c.style.transform='scale('+p[2]+')';i=(i+1)%3}$('bn').textContent=left;left--};
  tick();tm=setInterval(tick,1000)}}
 let warned=false;
-function checkWarn(){if(warned)return;warned=true;
- if(!Object.keys(S.days).length)return;const m=missing();if(!m.length)return;
+let sosAt=0;
+function checkWarn(){if($('wm')||$('sos').classList.contains('on')||Date.now()-sosAt<6000)return;const m=missing();if(!m.length)return;
  const k=m.length?m[0]:today();
  const msg=m.length?`لم تسجّل ${m.length>1?m.length+' أيام (أقدمها '+k+')':'يوم '+k}. إن لم تسجّل ${m.length>1?'هذه الأيام':'هذا اليوم'} فسيُحتسب بصفر نقاط، وقد يؤثر ذلك على مرحلتك.`:'لم تسجّل يوم اليوم بعد. إن لم تسجّله قبل انتهائه فسيُحتسب بصفر نقاط.';
  const w=document.createElement('div');w.id='wm';w.style.cssText='position:fixed;inset:0;background:#000b;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px';
  w.innerHTML=`<div class="cd" style="max-width:340px;text-align:center;margin:0"><div style="font-size:34px">⚠️</div><h3 style="margin:6px 0">تنبيه</h3><div>${msg}</div><div class="opts" style="margin:16px 0 0"><button id="wi" disabled style="opacity:.4">تجاهل (5)</button><button id="wr" class="on" disabled style="opacity:.4">تسجيل (5)</button></div></div>`;
  document.body.appendChild(w);
- let n=5;const t=setInterval(()=>{n--;const i=$('wi'),r=$('wr');if(n>0){i.textContent='تجاهل ('+n+')';r.textContent='تسجيل ('+n+')'}else{clearInterval(t);i.textContent='تجاهل';r.textContent='تسجيل';i.disabled=r.disabled=false;i.style.opacity=r.style.opacity=1}},1000);
+ let n=5;const t=setInterval(()=>{n--;const i=$('wi'),r=$('wr');if(!i||!r){clearInterval(t);return}if(n>0){i.textContent='تجاهل ('+n+')';r.textContent='تسجيل ('+n+')'}else{clearInterval(t);i.textContent='تجاهل';r.textContent='تسجيل';i.disabled=r.disabled=false;i.style.opacity=r.style.opacity=1}},1000);
  $('wi').onclick=()=>w.remove();
  $('wr').onclick=()=>{w.remove();V='eval';msgT='';pick(k);scrollTo(0,0)}}
 
@@ -435,10 +445,10 @@ function onBack(){
  const n=Date.now();
  if(n-lastBack<2000){try{window.Capacitor.Plugins.App.exitApp()}catch(e){}return}
  lastBack=n;toast('اضغط مرة أخرى للخروج')}
-window.hasinSOS=()=>{try{window.HasinNative.consumeSos()}catch(e){}if(!$('sos').classList.contains('on')){sosT='breath';openSos()}};
+window.hasinSOS=()=>{sosAt=Date.now();try{window.HasinNative.consumeSos()}catch(e){}if(!$('sos').classList.contains('on')){sosT='breath';openSos()}};
 function chkSos(){try{if(window.HasinNative.consumeSos()){warned=true;window.hasinSOS()}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkSos()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){chkSos();setTimeout(checkWarn,700)}});
 chkSos();setTimeout(chkSos,500);setTimeout(chkSos,1500);
 try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A&&A.addListener)A.addListener('backButton',onBack)}catch(e){}
-render();checkWarn();
+chArchive();render();setTimeout(checkWarn,1800);
 </script></body></html>
