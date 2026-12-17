@@ -128,26 +128,27 @@ const SH=[
 '<text x="60" y="95" font-size="52" font-weight="900" text-anchor="middle" font-family="Arial">100%</text>'];
 function fig(p){const gr=S.gb!==false,c=gr?'url(#bgr)':S.color,gc=gr?'#FFC21A':S.color,y=140-1.4*p;
 return `<svg width="170" height="215" viewBox="0 0 120 140" style="filter:drop-shadow(0 0 12px ${gc}77)"><defs><clipPath id="cp">${SH[S.shape]}</clipPath><linearGradient id="bgr" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="0"><stop offset="0" stop-color="#E5383B"/><stop offset=".28" stop-color="#FF8A1F"/><stop offset=".55" stop-color="#FFC21A"/><stop offset=".8" stop-color="#9BE564"/><stop offset="1" stop-color="#2EE6A6"/></linearGradient></defs><g fill="#1c1c1c" stroke="#333" stroke-width="2">${SH[S.shape]}</g><rect x="0" y="${y}" width="120" height="140" fill="${c}" clip-path="url(#cp)" style="transition:all .6s"/><g fill="none" stroke="${gr?'rgba(255,255,255,.6)':S.color}" stroke-width="1.5" opacity=".9">${SH[S.shape]}</g>${S.shape<4?`<text x="60" y="82" font-size="${S.shape==0?22:20}" font-weight="800" text-anchor="middle" fill="#fff" stroke="#000" stroke-width=".6" font-family="Arial">${Math.round(p)}%</text>`:''}</svg>`}
-const CFG=[0,{n:10,avg:70,min:0,w:20,b:0,r:99},{n:30,avg:80,min:60,w:50,b:20,r:3},{n:20,avg:85,min:70,w:30,b:70,r:1}];
+const CFG=[0,{n:10,lim:50,avg:70,w:20,b:0,r:99},{n:30,lim:70,avg:80,w:50,b:20,r:3},{n:30,lim:80,w:30,b:70,r:1}];
 const total=()=>Object.values(S.days).reduce((a,x)=>a+x.score+(x.bonus||0),0);
 const nxt=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+1);return fd(d)};
 function dl(f){const ks=Object.keys(S.days).sort(),st0=[ks[0],S.chalStart].filter(Boolean).sort()[0];if(!st0)return[];const e=(S.days[today()]||f)?today():prev(today());const o=[];let d=st0,i=0;while(d<=e&&i++<2000){o.push([d,S.days[d]||{score:0,rel:false,missing:true}]);d=nxt(d)}return o}
 const missing=()=>dl().filter(x=>x[1].missing).map(x=>x[0]);
 function pick(k){evd=k;const t=S.days[k];ev=t?{rel:t.rel?1:0,a:t.a.slice(),mood:t.mood,sleep:t.sleep}:{rel:null,a:[0,0,0,0]};render()}
 function missStrip(){const m=missing();if(!m.length)return'';return `<label style="margin-top:18px">أيام غير مسجلة</label><div class="mu" style="margin-bottom:6px">تُحسب بصفر نقاط حتى تسجّلها — اضغط على اليوم لتقييمه</div><div class="scroll">${m.map(d=>`<button class="ch ${evd==d?'on':''}" onclick="pick('${d}');scrollTo(0,0)">${d}</button>`).join('')}</div>`}
-function calc(){let st=1,w=[],sd=[];
- for(const [d,x0] of dl()){if(st>3)break;const c=CFG[st];const x=Object.assign({},x0,{score:Math.round(x0.score*chF(d,CP[st]))});
-  if(st>1)sd.push(x);
-  if(x.rel){w.push(x);if(st>1&&w.filter(y=>y.rel).length>=c.r){st--;w=[];sd=[];continue}}
-  else if(x.score<c.min)w=[];
-  else w.push(x);
-  if(w.length>c.n)w.shift();
-  if(w.length==c.n&&w.reduce((a,b)=>a+b.score,0)/c.n>=c.avg){st++;w=[];sd=[];continue}
-  if(st>1&&sd.length%7==0){const a=sd.slice(-7).reduce((p,q)=>p+q.score,0)/7;if(a<CFG[st-1].avg){st--;w=[];sd=[]}}}
+function passed(st,w){const L=w.slice(-7);if(L.length<7)return false;
+ if(st<3)return L.reduce((a,y)=>a+y.s,0)/7>=CFG[st].avg;
+ return L.every(y=>y.s>=90)&&L.filter(y=>y.s>=100).length>=5}
+function calc(){let st=1,w=[],u=0,bad=0;
+ for(const [d,x] of dl()){if(st>3)break;const c=CFG[st],s=Math.round(x.score*chF(d,CP[st]));
+  w.push({s,rel:x.rel});if(w.length>c.n)w.shift();
+  if(x.rel&&st>1&&w.filter(y=>y.rel).length>=c.r){st--;w=[];u=0;bad=0;continue}
+  if(s<c.lim){u=Math.max(0,u-(bad?2:1));bad++}
+  else if(!x.rel){u=Math.min(2*c.n,u+2);bad=0;if(u==2*c.n&&passed(st,w)){st++;w=[];u=0;bad=0}}}
+ const prog=st>3?100:u/(2*CFG[st].n)*100;
  let warn=null;
- if(st>1&&st<4&&sd.length%7>=5){const k=sd.length%7,a=sd.slice(-k).reduce((p,q)=>p+q.score,0)/k;if(a<CFG[st-1].avg)warn={a:Math.round(a),need:CFG[st-1].avg,left:7-k}}
- const prog=st>3?100:w.length/CFG[st].n*100;
- return{st,prog,warn,pct:st>3?100:Math.round(CFG[st].b+prog*CFG[st].w/100)}}
+ if(st<4&&prog==100){const L=w.slice(-7),a=Math.round(L.reduce((p,y)=>p+y.s,0)/L.length);
+  warn=st<3?`متوسط آخر 7 أيام ${a}، والمطلوب ${CFG[st].avg}.`:'المطلوب في آخر 7 أيام: 5 أيام على الأقل بدرجة 100، ولا يوم دون 90.'}
+ return{st,prog,warn,pct:st>3?100:Math.min(99,Math.round(CFG[st].b+prog*CFG[st].w/100))}}
 function streak(){let k=today(),n=0;if(!S.days[k])k=prev(k);while(S.days[k]&&!S.days[k].rel){n++;k=prev(k)}return n}
 const avg7=()=>{const k=dl(true).slice(-7);return k.length?Math.round(k.reduce((a,x)=>a+x[1].score,0)/k.length):0};
 const ttl=s=>s>=80?'انتصار ساحق':s>=50?'معركة ناجحة':s>=30?'معركة متوسطة':'يوم صعب';
@@ -163,7 +164,7 @@ function render(){
  $('app').innerHTML=dbar()+({home,eval:evalV,journal,chart,ach,brain,chal,set,trig:trigV,review:reviewV,wk,lsn,lib,wd:wdp})[V]();
  if(V=='brain')foc();if(V=='chart'){const e=$('chs');if(e)e.scrollLeft=e.scrollWidth}if(V=='wd'){const e=$('wnow');if(e&&e.scrollIntoView)e.scrollIntoView({inline:'center',block:'nearest'})}}
 function home(){const lv=level(),c=calc(),k=Object.keys(S.days).sort(),l=k.length?S.days[k[k.length-1]].score:0,bk=Object.keys(S.brain).sort(),f=bk.length?S.brain[bk[bk.length-1]].f:'-';
- return hd('مجاهد',['☰',"go('set')"],['⚡',"go('chal')"])+`<div style="position:relative;text-align:center"><div onclick="go('trig')" style="cursor:pointer">${fig(lv.v)}</div>${nxCard()}<h2 style="margin:6px 0 4px">${ttl(l)}</h2><div class="mu">كل يوم معركة .. وكل نقطة انتصار</div><div class="mu" style="margin-top:6px;color:var(--ac)">${c.st>3?"اكتملت المراحل الثلاث 🎉":"المرحلة "+["","الأولى","الثانية","الثالثة"][c.st]+" "+Math.round(c.prog)+"% — تُسهم بـ "+lv.sc+"% من التعافي"}</div>${c.warn?`<div class="cd" style="border-color:#ef4444;color:#ef4444;margin-top:10px;font-size:14px">⚠️ إنذار: متوسط نقاط هذا الأسبوع ${c.warn.a} وهو أقل من ${c.warn.need} (شرط المرحلة السابقة). تبقّى ${c.warn.left} من الأيام قبل نهاية الأسبوع، وإلا ستعود إلى المرحلة السابقة.</div>`:""}</div>
+ return hd('مجاهد',['☰',"go('set')"],['⚡',"go('chal')"])+`<div style="position:relative;text-align:center"><div onclick="go('trig')" style="cursor:pointer">${fig(lv.v)}</div>${nxCard()}<h2 style="margin:6px 0 4px">${ttl(l)}</h2><div class="mu">كل يوم معركة .. وكل نقطة انتصار</div><div class="mu" style="margin-top:6px;color:var(--ac)">${c.st>3?"اكتملت المراحل الثلاث 🎉 صلابة ذهنية":"المرحلة "+["","الأولى","الثانية","الثالثة"][c.st]+" "+Math.round(c.prog)+"% — تُسهم بـ "+lv.sc+"% من التعافي"}</div>${c.warn?`<div class="cd" style="border-color:var(--ac);margin-top:10px;font-size:14px">بلغت 100% من هذه المرحلة، وبقي شرط الانتقال: ${c.warn}</div>`:""}</div>
  <div class="st"><div><span style="color:var(--ac)">💡</span><b>${f}</b><span class="mu">تركيز</span></div><div><span style="color:var(--ac)">↗</span><b>${avg7()}</b><span class="mu">متوسط 7 أيام</span></div><div><span style="color:var(--ac)">🔥</span><b>${streak()}</b><span class="mu">سلسلة</span></div></div>
  <button class="row" onclick="go('eval')"><i>🛡</i><div><b>التقييم اليومي</b><span class="mu">سجل معركتك اليوم</span></div>‹</button>
  <button class="row" onclick="go('brain')"><i>▣</i><div><b>التعفن الدماغي</b><span class="mu">سجل صحة دماغك</span></div>‹</button>
@@ -210,7 +211,7 @@ function chSaveEmpty(){(S.chalD=S.chalD||{})[cdate]=S.chalD[cdate]||[];(S.chalH=
 const chF=(d,p)=>{if(!S.chalStart||d<S.chalStart)return 1;return Math.min(1,chDone(d)/Math.max(1,Math.ceil(chMax()*p)))};
 const lab=i=>(i==3&&S.theme=='islamic')?['🕌','أداء الصلوات الخمس']:CH[i];
 function tgC(i){chArchive();const d=cD();let x;if(d==today()){x=S.chal.x}else{S.chalD=S.chalD||{};x=S.chalD[d]=S.chalD[d]||[]}const j=x.indexOf(i);j<0?x.push(i):x.splice(j,1);(S.chalH=S.chalH||{})[d]=x.length;sv();render()}
-function devPct(){const mx=S.theme=='general'?9:10;let t=0,d=today();for(let i=0;i<7;i++){t+=chDone(d);d=prev(d)}return Math.min(100,Math.round(t/(mx*7)*100))}
+function devPct(){const mx=chMax(),k=Math.max(1,Math.min(7,Math.round((new Date(today()+'T12:00:00')-new Date(S.chalStart+'T12:00:00'))/864e5)+1));let t=0,d=today();for(let i=0;i<k;i++){t+=chDone(d);d=prev(d)}return Math.min(100,Math.round(t/(mx*k)*100))}
 function chHd(){return `<div class="hd" style="grid-template-columns:78px 1fr 78px"><div title="تطوير الذات آخر 7 أيام" style="display:flex;align-items:center;gap:4px;color:#e6b422;font-weight:800;font-size:14px;white-space:nowrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e6b422" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>${devPct()}%</div><span>التحديات</span><button onclick="go('home')" style="text-align:left">‹</button></div>`}
 const DOC=['السبب الذي دفعني للتعافي','إيجابيات التعافي','سلبيات العادة','المخاوف من الانتكاسة','الرد على المخاوف','رسالة لنفسي في المستقبل'];
 function journal(){return hd('المفكرة',['','']) +`<div class="seg"><button class="${S.tab=='note'?'on':''}" onclick="S.tab='note';render()">المفكرة</button><button class="${S.tab=='doc'?'on':''}" onclick="S.tab='doc';render()">الالتزام</button></div>`+
